@@ -1,0 +1,55 @@
+[제목]
+뉴욕증시 마감 11월 27일: 반도체지수 4.69% 상승, 12월 4일 미국 고용 주목
+
+[태그]
+#뉴욕증시마감 #미국증시 #필라델피아반도체지수 #S&P500 #나스닥 #국채금리 #원달러환율 #미국고용보고서 #경제일정
+
+[카테고리]
+오늘의 브리핑
+
+[본문]
+[대표이미지]
+
+핵심 요약: 11월 27일(현지 금요일) 뉴욕 증시는 S&P500·나스닥·다우가 모두 1% 넘게 상승했고, 필라델피아 반도체지수가 4.69% 올라 상승을 주도했습니다. 이번 주에는 12월 4일 밤 발표되는 미국 고용 지표가 가장 큰 변수입니다.
+
+▶ 배경: 휴장 이후 첫 마감
+
+미국은 11월 26일 추수감사절로 휴장해 시세 비교 기준은 25일 종가입니다. 같은 기간 S&P500은 7,182.78에서 7,297.49로, 나스닥은 23,585.80에서 24,129.50으로 올랐습니다.
+
+▶ 핵심 내용: 지수와 시장 지표
+
+[표1]
+
+다우 지수는 50,774.94로 마감해 591.99포인트 올랐습니다. 반도체지수는 9,186.71로 411.85포인트 상승했고, 최근 5거래일 가운데 23일 고점(9,588.05) 이후 변동 폭이 컸습니다.
+
+[그래프1]
+
+금리와 환율도 움직였습니다. 미 국채 10년물 금리는 4.94%로 0.09%p 올랐고, 원·달러 환율은 1,332.98원으로 직전 거래일보다 10.55원 내렸습니다. WTI 유가는 배럴당 83.08달러로 0.72% 하락했습니다.
+
+▶ 영향: 상승 배경과 국내 시장 연결
+
+보도에서는 반도체 강세와 코스피 반등 기대가 함께 언급됐고, 국내 증안펀드(증시 안정 목적 기금) 20조 원 규모도 거론됐습니다. 한편 반등 이후에도 불안감이 남아 있고 12월 고용·금리 결정이 변수라는 진단이 있습니다.
+
+▶ 이번 주 주요 일정
+
+[표2]
+
+★★★ 일정은 다음과 같습니다. 오늘 10시 5분 우에다 일본은행 총재 발언은 일본 금리 정책 방향을 가늠할 단서입니다. 12월 4일 22시 30분 미국 비농업 고용 변화는 예상치 9만 2천 명, 직전 16만 5천 명이며 연준 금리 전망과 직결됩니다. 같은 시각 평균 시간당 임금(예상 0.3%)과 실업률(예상 4.1%)은 물가·고용 흐름을 함께 보여 줍니다.
+
+국내 일정은 원문 확인이 되지 않아 표에 포함하지 않았습니다.
+
+▶ 확인할 점
+
+오늘 국내 시장에서는 반도체 업종이 간밤 상승을 반영하는지, 환율이 1,330원대 초반에서 유지되는지를 확인할 필요가 있습니다.
+
+▶ 정리
+
+1. 11월 27일 미국 3대 지수 동반 상승, 반도체지수 4.69% 상승.
+2. 10년물 금리 4.94%, 원·달러 1,332.98원, WTI 83.08달러.
+3. 12월 4일 22시 30분 미국 고용 지표가 이번 주 핵심 일정.
+
+[출처]
+- 싱글리스트, 뉴욕증시 일제히 반등·반도체지수 4.69% 급등…코스피 5000선 재도전하나, https://news.google.com/rss/articles/CBMiZkFVX3lxTE1ZejJRZlBzTk91TXZTTFA5T1hnUEZQa3ZyOHFWVVBlVEQxY0ExTnk5aTk3ekVGeF8tbG91X0sxZUhYQmkydFpMQ2c1Y2ZNZG5JTkVjak85em5nSnMyVWhubnp5OVRIUQ?oc=5
+- EBN, 뉴욕증시 급반등에 증안펀드 20조 실탄…코스피 반등 기대감, https://news.google.com/rss/articles/CBMiaEFVX3lxTE91b2VBNUdGNjVnRmVKci1PcmxWY1loZEZGUy11dERlUGE5Vl9uakVuczl2UEluejFCVzZUM2Jmb2ZfenV3Z2RsbUZtSU5KdkpKSDVvYWVzWUlseENaeUpwbW9hQXZySXAt?oc=5
+- 머니투데이, 고용지표, 연준 매파 기조 누그러질까…AI 투자심리 가 젠슨 황 의회 증언[이번주 美 증시는], https://news.google.com/rss/articles/CBMibkFVX3lxTFBfLWdOTU9WVHN2ajZfVkRpaVZIN2laYWllem1KV3RDMEs4b0c0b3BMalk3Yk5MZTR0RHlmMUlwcTcwMFA0d1ZyUFEtS2E0SElWOU5CeGF3ZGVqNW9US1dPYzRVejloNThhLWp3amJR0gFuQVVfeXFMUF8tZ05NT1ZUc3ZqNl9WRGlpVkg3aVphaWV6bUpXdEMwSzhvRzRvcExqWTdiTkxlNHREeWYxSXBxNzAwUDR3VnJQUS1LYTRISVY5TkJ4YXdkZWo1b1RLV09jNFV6OWg1OGEtandqYlE?oc=5
+- 시세: Yahoo Finance, Forex Factory 경제 캘린더
