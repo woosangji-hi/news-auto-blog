@@ -73,10 +73,10 @@ jobs:
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
         run: |
           ARGS="--slot ${{ inputs.slot || 'auto' }}"
-          # 예약 실행은 업로드 + 목표 시각 대기, 수동 실행은 체크박스대로
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          # 예약 실행·수동 업로드 실행은 목표 시각(post_at)까지 기다렸다가 업로드, 업로드 체크를 끄면 영상만
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.upload }}" = "true" ]; then
             ARGS="$ARGS --wait"
-          elif [ "${{ inputs.upload }}" != "true" ]; then
+          else
             ARGS="$ARGS --no-upload"
           fi
           if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
