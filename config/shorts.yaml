@@ -1,0 +1,116 @@
+# 증시 브리핑 쇼츠 (유튜브 쇼츠 · 인스타 릴스 · 틱톡) 설정
+# 흐름: 시세·헤드라인 수집 → Claude 대본(JSON) → TTS 음성 → 세로 영상(1080x1920) → 목표 시각에 업로드
+# 실행: python scripts/shorts_pipeline.py --slot us_close   (가이드: ../쇼츠가이드.md)
+
+# ── 회차 (한국 시간) ─────────────────────────────────────
+# post_at: 업로드 목표 시각. 영상은 미리 만들어 두고 이 시각까지 기다렸다가 올린다.
+# days: 올리는 요일 (0=월 … 6=일)
+slots:
+  us_close:
+    title: 오늘의 미국시장 브리핑
+    post_at: "08:00"
+    days: [1, 2, 3, 4, 5]          # 화~토 (월요일 아침엔 새 미국장이 없음)
+    data_mode: daily               # 전일 종가 기준
+    freshness_symbol: "^GSPC"      # 이 종목의 마지막 거래일이 expect_date 와 다르면 휴장으로 보고 건너뜀
+    expect_date: yesterday         # 한국 화요일 아침 = 미국 월요일 장
+    symbols:
+      - {sym: "^GSPC", name: "S&P500", group: index}
+      - {sym: "^IXIC", name: "나스닥", group: index}
+      - {sym: "^DJI", name: "다우", group: index}
+      - {sym: "^SOX", name: "반도체지수", group: index}
+      - {sym: "NVDA", name: "엔비디아", group: stock}
+      - {sym: "TSLA", name: "테슬라", group: stock}
+      - {sym: "AAPL", name: "애플", group: stock}
+      - {sym: "MSFT", name: "마이크로소프트", group: stock}
+      - {sym: "^TNX", name: "미국채 10년", group: macro, unit: "%"}
+      - {sym: "KRW=X", name: "원·달러", group: macro, unit: "원"}
+      - {sym: "CL=F", name: "WTI 유가", group: macro, unit: "달러"}
+    sources: config/sources_us.yaml
+    window_hours: 12
+
+  kr_close:
+    title: 한국장 마감 브리핑
+    post_at: "16:00"
+    days: [0, 1, 2, 3, 4]          # 월~금
+    data_mode: daily
+    freshness_symbol: "^KS11"
+    expect_date: today             # 코스피 마지막 거래일이 오늘이 아니면(휴장) 건너뜀
+    symbols:
+      - {sym: "^KS11", name: "코스피", group: index}
+      - {sym: "^KQ11", name: "코스닥", group: index}
+      - {sym: "005930.KS", name: "삼성전자", group: stock}
+      - {sym: "000660.KS", name: "SK하이닉스", group: stock}
+      - {sym: "373220.KS", name: "LG에너지솔루션", group: stock}
+      - {sym: "005380.KS", name: "현대차", group: stock}
+      - {sym: "KRW=X", name: "원·달러", group: macro, unit: "원"}
+    sources: config/sources_kr.yaml
+    window_hours: 9
+
+  us_pre:
+    title: 미국 프리장 브리핑
+    post_at: "22:00"
+    days: [0, 1, 2, 3, 4]          # 월~금
+    data_mode: live                # 지금 시세(선물·프리마켓) vs 전일 종가
+    freshness_symbol: "NVDA"       # 오늘 프리마켓 거래가 없으면(미국 휴장) 건너뜀
+    expect_date: today
+    symbols:
+      - {sym: "ES=F", name: "S&P500 선물", group: index}
+      - {sym: "NQ=F", name: "나스닥 선물", group: index}
+      - {sym: "YM=F", name: "다우 선물", group: index}
+      - {sym: "NVDA", name: "엔비디아", group: stock}
+      - {sym: "TSLA", name: "테슬라", group: stock}
+      - {sym: "AAPL", name: "애플", group: stock}
+      - {sym: "^TNX", name: "미국채 10년", group: macro, unit: "%"}
+      - {sym: "KRW=X", name: "원·달러", group: macro, unit: "원"}
+    sources: config/sources_pre.yaml
+    window_hours: 10
+
+# ── 대본 (Claude API) ───────────────────────────────────
+script:
+  model: claude-sonnet-5-5         # 환경변수 SHORTS_MODEL 이 우선. 비용 비교는 쇼츠가이드.md
+  effort: medium                   # low / medium / high — 짧은 대본이라 medium 이면 충분
+  target_chars: [280, 380]         # 나레이션 전체 글자 수(공백 제외) ≈ 40~55초
+  max_headlines: 25
+
+# ── 음성 (TTS) ──────────────────────────────────────────
+tts:
+  provider: google                 # google | openai | silent(무음·테스트용)
+  google:
+    voice: ko-KR-Chirp3-HD-Charon  # 남성 앵커톤. 여성: ko-KR-Chirp3-HD-Aoede / ko-KR-Chirp3-HD-Kore
+    speaking_rate: 1.12
+  openai:
+    model: gpt-4o-mini-tts
+    voice: onyx
+    instructions: "한국어 경제뉴스 앵커처럼 또렷하고 빠른 템포로, 숫자는 정확하게 읽어 주세요."
+  silent:
+    chars_per_sec: 7.5
+
+# ── 영상 ───────────────────────────────────────────────
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  brand: "하루 세 번, 1분 증시 브리핑"   # 화면 위쪽 작은 글씨 (채널 이름으로 바꾸세요)
+  bgm: ""                          # 저작권 문제 없는 배경음 mp3 경로 (비우면 없음)
+  bgm_volume: 0.08
+
+# ── 업로드 ─────────────────────────────────────────────
+# 처음엔 모두 false 로 두고, 만들어진 영상(Actions 아티팩트)을 확인한 뒤 하나씩 켜세요.
+upload:
+  youtube:
+    enabled: false
+    privacy: public                # API 프로젝트가 '감사(audit)' 통과 전이면 YouTube가 강제로 비공개 처리
+    category_id: "25"              # 25 = 뉴스/정치 (27 교육, 22 인물/블로그)
+    made_for_kids: false
+    contains_synthetic_media: false  # AI 음성 나레이션만으로는 공개 의무 대상 아님. 실존 인물 목소리·얼굴 합성 시 true
+  instagram:
+    enabled: false
+    api_version: v23.0
+    share_to_feed: true
+  tiktok:
+    enabled: false
+    privacy: SELF_ONLY             # 앱 감사 통과 전엔 SELF_ONLY(나만 보기)만 가능. 통과 후 PUBLIC_TO_EVERYONE
+    is_aigc: true                  # AI 생성 콘텐츠 표시
+
+banned_phrases: ["매수하세요", "매도하세요", "지금 사야", "무조건", "확실한 수익", "원금 보장", "급등 예정", "추천 종목"]
+disclaimer: "투자 권유가 아닌 정보 제공용 영상입니다. 투자 판단과 책임은 본인에게 있습니다."

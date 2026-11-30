@@ -10,3 +10,6 @@ __pycache__/
 .venv/
 .DS_Store
 fonts/
+
+# 쇼츠 결과물 (영상·음성은 Actions 아티팩트로만 보관)
+data/shorts/

@@ -1,0 +1,97 @@
+name: shorts
+
+# 증시 브리핑 쇼츠 하루 3회 (유튜브 쇼츠 · 인스타 릴스 · 틱톡)
+# GitHub 예약 실행은 늦게 시작하는 일이 잦아서 일찍 시작해 영상을 만들어 두고, 목표 시각까지 기다렸다가 올린다.
+# cron 은 UTC 기준 (한국 = UTC+9).
+#   08:00 오늘의 미국시장 브리핑 ← KST 06:30 = UTC 21:30 전날, 한국 화~토 → UTC 월~금
+#   16:00 한국장 마감 브리핑     ← KST 15:45 = UTC 06:45, 월~금 (장 마감 15:30 이후라 일찍 못 당김 → 지연되면 늦게 올라감)
+#   22:00 미국 프리장 브리핑     ← KST 20:45 = UTC 11:45, 월~금
+# 블로그 워크플로(news-brief)와 겹치지 않도록 이 워크플로는 저장소에 커밋하지 않는다.
+# 결과(영상·대본)는 실행 기록의 Artifacts 에서 7일간 내려받을 수 있다.
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"
+    - cron: "45 6 * * 1-5"
+    - cron: "45 11 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "회차 (auto = 지금 시각 기준)"
+        type: choice
+        options: [auto, us_close, kr_close, us_pre]
+        default: auto
+      upload:
+        description: "업로드까지 (끄면 영상만 만듦)"
+        type: boolean
+        default: false
+      force:
+        description: "요일·휴장 검사 무시"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shorts
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: |
+          mkdir -p fonts
+          [ -f fonts/NanumGothic-Bold.ttf ] || curl -fsSL -o fonts/NanumGothic-Bold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/NanumGothic-Bold.ttf
+          [ -f fonts/NanumGothic-Regular.ttf ] || curl -fsSL -o fonts/NanumGothic-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/NanumGothic-Regular.ttf
+          pip install -r requirements.txt
+
+      - name: Make (and upload) short
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SHORTS_MODEL: ${{ vars.SHORTS_MODEL }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+        run: |
+          ARGS="--slot ${{ inputs.slot || 'auto' }}"
+          # 예약 실행은 업로드 + 목표 시각 대기, 수동 실행은 체크박스대로
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ARGS="$ARGS --wait"
+          elif [ "${{ inputs.upload }}" != "true" ]; then
+            ARGS="$ARGS --no-upload"
+          fi
+          if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          python scripts/shorts_pipeline.py $ARGS
+
+      - name: Keep result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ github.run_id }}
+          path: |
+            data/shorts/*/video.mp4
+            data/shorts/*/cover.png
+            data/shorts/*/script.json
+            data/shorts/*/data.json
+            data/shorts/*/upload.json
+          if-no-files-found: ignore
+          retention-days: 7

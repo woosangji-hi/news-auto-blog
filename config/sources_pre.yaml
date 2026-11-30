@@ -1,0 +1,21 @@
+# 22:00 미국 프리장 브리핑 쇼츠용 헤드라인 출처
+sources:
+  - name: 한국경제 국제
+    url: https://www.hankyung.com/feed/international
+    enabled: true
+
+  - name: 연합뉴스 세계
+    url: https://www.yna.co.kr/rss/international.xml
+    enabled: true
+
+  - name: 구글뉴스 뉴욕증시 개장 전
+    url: https://news.google.com/rss/search?q=%EB%89%B4%EC%9A%95%EC%A6%9D%EC%8B%9C+%EA%B0%9C%EC%9E%A5%EC%A0%84&hl=ko&gl=KR&ceid=KR:ko
+    enabled: true
+
+  - name: 구글뉴스 미국 경제지표 발표
+    url: https://news.google.com/rss/search?q=%EB%AF%B8%EA%B5%AD+%EA%B2%BD%EC%A0%9C%EC%A7%80%ED%91%9C+%EB%B0%9C%ED%91%9C&hl=ko&gl=KR&ceid=KR:ko
+    enabled: true
+
+  - name: 구글뉴스 프리마켓
+    url: https://news.google.com/rss/search?q=%ED%94%84%EB%A6%AC%EB%A7%88%EC%BC%93+%EB%AF%B8%EA%B5%AD&hl=ko&gl=KR&ceid=KR:ko
+    enabled: true

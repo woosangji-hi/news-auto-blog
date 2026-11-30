@@ -1,0 +1,18 @@
+# 16:00 한국장 마감 브리핑 쇼츠용 헤드라인 출처
+# 지수·종목 숫자는 scripts/shorts_data.py 가 따로 받습니다 (Yahoo Finance).
+sources:
+  - name: 한국경제 증권
+    url: https://www.hankyung.com/feed/finance
+    enabled: true
+
+  - name: 연합뉴스 경제
+    url: https://www.yna.co.kr/rss/economy.xml
+    enabled: true
+
+  - name: 구글뉴스 코스피 마감
+    url: https://news.google.com/rss/search?q=%EC%BD%94%EC%8A%A4%ED%94%BC+%EB%A7%88%EA%B0%90&hl=ko&gl=KR&ceid=KR:ko
+    enabled: true
+
+  - name: 구글뉴스 외국인 순매수
+    url: https://news.google.com/rss/search?q=%EC%99%B8%EA%B5%AD%EC%9D%B8+%EC%88%9C%EB%A7%A4%EC%88%98+%EC%BD%94%EC%8A%A4%ED%94%BC&hl=ko&gl=KR&ceid=KR:ko
+    enabled: true

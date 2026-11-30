@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""대본(script.json) 장면별 나레이션 → WAV 음성 파일.
+
+  python scripts/shorts_tts.py --script data/shorts/<stamp>/script.json --out-dir data/shorts/<stamp>/audio
+  python scripts/shorts_tts.py ... --provider silent    # 키 없이 무음으로 테스트
+
+제공자 (config/shorts.yaml 의 tts.provider)
+  google : Google Cloud Text-to-Speech, Chirp 3 HD 한국어 음성. 매월 100만 자 무료 → 이 용도(월 3만 자 안팎)는 사실상 0원.
+           환경변수 GOOGLE_TTS_API_KEY
+  openai : OpenAI gpt-4o-mini-tts. 말투 지시(instructions) 가능. 1분에 약 2센트. 환경변수 OPENAI_API_KEY
+  silent : 무음 (글자 수로 길이 추정) — 영상 레이아웃 테스트용
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import io
+import json
+import os
+import re
+import struct
+import sys
+import wave
+from pathlib import Path
+
+import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import ROOT, load_yaml  # noqa: E402
+
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env")
+except ImportError:
+    pass
+
+RATE = 24000
+
+
+def speakable(text: str) -> str:
+    """TTS가 어색하게 읽는 기호를 말로 바꾼다."""
+    t = text.replace("·", ", ").replace("S&P", "S앤P").replace("%p", "%포인트")
+    t = re.sub(r"(?<![\w.])([+-])(\d)", lambda m: ("플러스 " if m.group(1) == "+" else "마이너스 ") + m.group(2), t)
+    return t
+
+
+def wav_duration(data: bytes) -> float:
+    with wave.open(io.BytesIO(data)) as w:
+        return w.getnframes() / w.getframerate()
+
+
+def tts_google(text: str, c: dict) -> bytes:
+    key = os.getenv("GOOGLE_TTS_API_KEY")
+    if not key:
+        raise SystemExit("GOOGLE_TTS_API_KEY 가 없습니다 (쇼츠가이드.md 2단계)")
+    body = {"input": {"text": text},
+            "voice": {"languageCode": "ko-KR", "name": c.get("voice", "ko-KR-Chirp3-HD-Charon")},
+            "audioConfig": {"audioEncoding": "LINEAR16", "sampleRateHertz": RATE,
+                            "speakingRate": c.get("speaking_rate", 1.0)}}
+    r = requests.post("https://texttospeech.googleapis.com/v1/text:synthesize", params={"key": key}, json=body, timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError(f"Google TTS 오류 {r.status_code}: {r.text[:300]}")
+    return base64.b64decode(r.json()["audioContent"])
+
+
+def tts_openai(text: str, c: dict) -> bytes:
+    key = os.getenv("OPENAI_API_KEY")
+    if not key:
+        raise SystemExit("OPENAI_API_KEY 가 없습니다")
+    r = requests.post("https://api.openai.com/v1/audio/speech", headers={"Authorization": f"Bearer {key}"},
+                      json={"model": c.get("model", "gpt-4o-mini-tts"), "voice": c.get("voice", "onyx"), "input": text,
+                            "instructions": c.get("instructions", ""), "response_format": "wav"}, timeout=120)
+    if r.status_code != 200:
+        raise RuntimeError(f"OpenAI TTS 오류 {r.status_code}: {r.text[:300]}")
+    return r.content
+
+
+def tts_silent(text: str, c: dict) -> bytes:
+    secs = max(1.5, len(re.sub(r"\s", "", text)) / c.get("chars_per_sec", 7.5))
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(struct.pack("<h", 0) * int(secs * RATE))
+    return buf.getvalue()
+
+
+PROVIDERS = {"google": tts_google, "openai": tts_openai, "silent": tts_silent}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--script", required=True)
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--provider")
+    args = ap.parse_args()
+    cfg = load_yaml(ROOT / "config" / "shorts.yaml")["tts"]
+    provider = args.provider or os.getenv("SHORTS_TTS") or cfg.get("provider", "google")
+    fn = PROVIDERS[provider]
+    script = json.loads(Path(args.script).read_text(encoding="utf-8"))
+    out = Path(args.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    manifest, chars = [], 0
+    for i, s in enumerate(script["scenes"], 1):
+        text = speakable(s["narration"])
+        chars += len(text)
+        audio = fn(text, cfg.get(provider, {}))
+        p = out / f"scene-{i:02d}.wav"
+        p.write_bytes(audio)
+        manifest.append({"file": p.name, "duration": round(wav_duration(audio), 3)})
+        print(f"[OK] 장면{i} {manifest[-1]['duration']:.1f}초", file=sys.stderr)
+    total = sum(m["duration"] for m in manifest)
+    (out / "manifest.json").write_text(json.dumps({"provider": provider, "chars": chars, "total_sec": round(total, 2),
+                                                   "scenes": manifest}, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"음성 {len(manifest)}개, 총 {total:.1f}초, {chars}자 ({provider})", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
