@@ -102,7 +102,7 @@ upload:
     privacy: public                # API 프로젝트가 '감사(audit)' 통과 전이면 YouTube가 강제로 비공개 처리
     category_id: "25"              # 25 = 뉴스/정치 (27 교육, 22 인물/블로그)
     made_for_kids: false
-    contains_synthetic_media: false  # AI 음성 나레이션만으로는 공개 의무 대상 아님. 실존 인물 목소리·얼굴 합성 시 true
+    contains_synthetic_media: true   # AI 음성 내레이션 → "변경되거나 합성된 콘텐츠" 표시 (노출·수익에 영향 없음)
   instagram:
     enabled: false
     api_version: v23.0
