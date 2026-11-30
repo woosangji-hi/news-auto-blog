@@ -98,7 +98,7 @@ video:
 # 처음엔 모두 false 로 두고, 만들어진 영상(Actions 아티팩트)을 확인한 뒤 하나씩 켜세요.
 upload:
   youtube:
-    enabled: false
+    enabled: true
     privacy: public                # API 프로젝트가 '감사(audit)' 통과 전이면 YouTube가 강제로 비공개 처리
     category_id: "25"              # 25 = 뉴스/정치 (27 교육, 22 인물/블로그)
     made_for_kids: false
