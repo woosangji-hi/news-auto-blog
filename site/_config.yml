@@ -4,7 +4,7 @@ description: "하루 세 번, 꼭 알아야 할 경제·사회 이슈를 한 번
 url: "https://woosangji-hi.github.io"   # 자체 도메인 연결 시 그 주소로 변경 (애드센스는 자체 도메인 권장)
 baseurl: "/news-auto-blog"         # 자체 도메인 연결 시 "" 로 변경. 프로젝트 페이지(username.github.io/repo)라면 "/repo"
 author: "브리핑 편집부"
-contact_email: "you@example.com"
+contact_email: "todays.stockdaily@gmail.com"
 
 # 애드센스 승인 후 입력 (ca-pub-로 시작). 비워두면 광고 코드가 출력되지 않음
 adsense_client: ""
