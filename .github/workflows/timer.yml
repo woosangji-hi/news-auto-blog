@@ -1,0 +1,83 @@
+name: timer
+
+# GitHub 예약 실행은 2026-12 들어 최대 2시간 넘게 늦게 시작한다. 그래서 예약은 "타이머"만 맡는다:
+# 회차마다 몇 시간 일찍(본 예약 + 예비 예약 2번) 시작해서 → 작성 시작 시각(T)까지 기다렸다가 →
+# news-brief 를 workflow_dispatch 로 바로 실행시킨다 (수동/디스패치 실행은 몇 초 안에 시작됨).
+# 같은 날 같은 회차가 이미 실행됐으면 건너뛴다(중복 방지). cron 은 UTC.
+#   회차        전송   작성 시작(T)  타이머 예약(KST)
+#   brief      08:10  07:35        02:30, 04:30  (일요일 쉼)
+#   noon       12:10  11:35        06:30, 08:30
+#   afternoon  15:10  14:35        09:30, 11:30
+#   evening    18:10  17:35        12:30, 14:30
+on:
+  schedule:
+    - cron: "30 17 * * 0-5"   # brief  (KST 02:30 월~토)
+    - cron: "30 19 * * 0-5"   # brief  (KST 04:30 월~토, 예비)
+    - cron: "30 21 * * *"     # noon   (KST 06:30)
+    - cron: "30 23 * * *"     # noon   (KST 08:30, 예비)
+    - cron: "30 0 * * *"      # afternoon (KST 09:30)
+    - cron: "30 2 * * *"      # afternoon (KST 11:30, 예비)
+    - cron: "30 3 * * *"      # evening (KST 12:30)
+    - cron: "30 5 * * *"      # evening (KST 14:30, 예비)
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "시험용: 이 회차를 기다리지 않고 바로 실행"
+        type: choice
+        options: [brief, noon, afternoon, evening]
+        default: noon
+      dry_run:
+        description: "수집만 테스트 (Claude 호출·텔레그램 안 함)"
+        type: boolean
+        default: true
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  wait-and-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    concurrency:
+      # 본 예약과 예비 예약이 같은 줄에 서서 동시에 실행되지 않게 회차 이름으로 묶는다
+      group: timer-${{ github.event.schedule && fromJSON('{"30 17 * * 0-5":"brief","30 19 * * 0-5":"brief","30 21 * * *":"noon","30 23 * * *":"noon","30 0 * * *":"afternoon","30 2 * * *":"afternoon","30 3 * * *":"evening","30 5 * * *":"evening"}')[github.event.schedule] || format('test-{0}', inputs.slot) }}
+      cancel-in-progress: false
+    env:
+      TZ: Asia/Seoul
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Wait until start time, then run the slot
+        run: |
+          set -euo pipefail
+          case "${{ github.event.schedule }}" in
+            "30 17 * * 0-5"|"30 19 * * 0-5") slot=brief;     at=07:35 ;;
+            "30 21 * * *"|"30 23 * * *")     slot=noon;      at=11:35 ;;
+            "30 0 * * *"|"30 2 * * *")       slot=afternoon; at=14:35 ;;
+            "30 3 * * *"|"30 5 * * *")       slot=evening;   at=17:35 ;;
+            "") slot="${{ inputs.slot }}"; at=$(date +%H:%M) ;;
+            *) echo "알 수 없는 예약"; exit 1 ;;
+          esac
+          today=$(date +%F)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then tag="test-$(date +%H%M%S)"; else tag="$today"; fi
+          name="회차 $slot $tag"
+          if [ "$slot" = brief ] && [ "$(date +%u)" = 7 ] && [ "${{ github.event_name }}" = schedule ]; then
+            echo "일요일은 브리핑 쉼"; exit 0; fi
+          already() {
+            gh run list -w news-brief.yml -e workflow_dispatch -L 40 --json displayTitle \
+              --jq '.[].displayTitle' | grep -qxF "$name"
+          }
+          if already; then echo "이미 실행됨: $name"; exit 0; fi
+          wait=$(( $(date -d "$today $at" +%s) - $(date +%s) ))
+          if [ "$wait" -gt 0 ]; then
+            [ "$wait" -gt 20700 ] && wait=20700
+            echo "$slot: $at 까지 $((wait / 60))분 대기"; sleep "$wait"
+          else
+            echo "$slot: 작성 시작 시각 $at 보다 $(( -wait / 60 ))분 늦게 시작 → 바로 실행"
+          fi
+          if already; then echo "이미 실행됨: $name"; exit 0; fi
+          dry=false
+          [ "${{ github.event_name }}" = "workflow_dispatch" ] && dry="${{ inputs.dry_run }}"
+          gh workflow run news-brief.yml -f slot="$slot" -f tag="$tag" -f dry_run="$dry"
+          echo "$(date +%T) 실행 요청: $name (dry_run=$dry)"
