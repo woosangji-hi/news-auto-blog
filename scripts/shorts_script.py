@@ -53,17 +53,30 @@ SCHEMA = {
 WEEKDAY = "월화수목금토일"
 
 
+def say_pct(q: dict) -> str:
+    """말할 등락률: 화면에 보이는 등락률(소수 둘째 자리)을 소수 첫째 자리로 사사오입.
+    예: 화면 -1.15% → "1.2%", -1.39% → "1.4%", +1.45% → "1.5%". 방향(상승/하락)은 따로 말한다."""
+    from decimal import ROUND_HALF_UP, Decimal
+
+    return f"{Decimal(f'{abs(q['change_pct']):.2f}').quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}%"
+
+
+def say_dir(q: dict) -> str:
+    return "보합" if say_pct(q) == "0.0%" else ("상승" if q["change_pct"] > 0 else "하락")
+
+
 def build_user_message(data: dict, slot_cfg: dict) -> str:
     now = dt.datetime.fromisoformat(data["fetched_at"])
     lines = [f"회차: {data['title']} — {now:%Y년 %m월 %d일}({WEEKDAY[now.weekday()]}) {now:%H:%M} 기준 (한국 시간)",
              f"이 영상은 {slot_cfg['post_at']}에 올라갑니다. 다음 브리핑 안내에 참고하세요: "
              "아침 8시 미국시장, 오후 4시 한국장 마감, 밤 10시 미국 프리장.", "",
              "[시세] (출처: Yahoo Finance. 이 숫자만 사용)",
-             "key | 이름 | 구분 | 현재/종가 | 전일 대비 | 기준일 | 세션"]
+             "key | 이름 | 구분 | 현재/종가 | 전일 대비 | 말할 등락률(반올림 완료) | 기준일 | 세션"]
     for q in data["quotes"]:
         chg = f"{q['change']:+,.0f}" if abs(q["last"]) >= 1000 else f"{q['change']:+,.2f}"
         lines.append(f"{q['key']} | {q['name']} | {q['group']} | {q['last_text']}{q['unit'] if q['unit'] != '%' else ''} | "
-                     f"{q['change_text']} ({chg}) | {q['date']} | {q['session']}")
+                     f"{q['change_text']} ({chg}) | "
+                     f"{'금리라 %포인트로' if q['unit'] == '%' else say_pct(q) + ' ' + say_dir(q)} | {q['date']} | {q['session']}")
     lines += ["", "[헤드라인] (번호 | 시각 | 출처 | 제목)"]
     for i, h in enumerate(data["headlines"], 1):
         lines.append(f"{i} | {h['time']} | {h['source']} | {h['title']}")
@@ -130,6 +143,22 @@ def validate(script: dict, data: dict, cfg: dict) -> list[str]:
             norm = raw.rstrip("0").rstrip(".") if "." in raw else raw
             if norm not in ok:
                 errs.append(f"근거 없는 숫자 '{m}' — \"{s['narration'][:40]}…\"")
+    # 등락률 반올림 확인: 종목 이름 뒤 첫 '숫자%' 가 '말할 등락률' 과 같아야 한다 (1.15% → 1.2%, '1%대' 금지)
+    names = [q["name"] for q in data["quotes"]]
+    for s in script["scenes"]:
+        t = s["narration"]
+        if re.search(r"\d\s*%\s*대", t):
+            errs.append(f"'~%대' 대신 소수 첫째 자리까지 말하기 — \"{t[:40]}…\"")
+        for q in data["quotes"]:
+            if q["unit"] == "%":
+                continue
+            idx = t.find(q["name"])
+            if idx < 0:
+                continue
+            end = min([t.find(n, idx + len(q["name"])) for n in names if t.find(n, idx + len(q["name"])) > 0] + [len(t)])
+            m = re.search(r"(\d+(?:\.\d+)?)\s*%(?!\s*포인트)", t[idx:end])
+            if m and m.group(1) + "%" != say_pct(q):
+                errs.append(f"{q['name']} 등락률은 '{say_pct(q)}'로 말해야 함 (대본: '{m.group(1)}%')")
     # 방향 확인: 이름 바로 뒤 문장에 상승/하락이 반대로 쓰였는지 (간단 검사)
     for q in data["quotes"]:
         for s in script["scenes"]:

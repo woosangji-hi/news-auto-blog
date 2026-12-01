@@ -116,6 +116,23 @@ def main() -> int:
                 return 0
         now = dt.datetime.now(KST)
 
+    # 종가 확정 확인 (16시 한국장 회차): 몇 분 간격으로 두 번 받은 값이 같아질 때까지 기다린다
+    settle = slot.get("settle")
+    if settle and not args.mock:
+        from shorts_data import wait_settled
+
+        expect = now.date() - dt.timedelta(days=1 if slot.get("expect_date") == "yesterday" else 0)
+        state = wait_settled(settle["symbols"], expect.isoformat(), settle.get("interval_sec", 150),
+                             settle.get("max_wait_min", 15))
+        if state == "holiday" and not args.force:
+            print(f"오늘({expect}) 시세가 끝까지 없어 휴장으로 보고 건너뜁니다.")
+            return 0
+        if state == "unsettled" and not args.force:
+            # 실패로 끝내면 예비 타이머가 조금 뒤 다시 시도한다 (틀린 숫자로 올리지 않기 위해)
+            print("종가가 아직 확정되지 않아 이번 시도는 중단합니다 → 예비 실행이 다시 시도")
+            return 1
+        now = dt.datetime.now(KST)
+
     out = ROOT / "data" / "shorts" / f"{now:%Y-%m-%d-%H%M}-{slot_name}"
     out.mkdir(parents=True, exist_ok=True)
     rc = run(["scripts/shorts_data.py", "--slot", slot_name, "--out", out / "data.json"])

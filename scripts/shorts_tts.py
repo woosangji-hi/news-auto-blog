@@ -38,10 +38,49 @@ except ImportError:
 RATE = 24000
 
 
+DIGITS = "영일이삼사오육칠팔구"
+
+
+def _under_10000(n: int) -> str:
+    """0~9999 → '천삼백이십오' (일천·일백·일십은 천·백·십으로)."""
+    out = ""
+    for unit_val, unit in ((1000, "천"), (100, "백"), (10, "십"), (1, "")):
+        d = n // unit_val % 10
+        if d:
+            out += ("" if d == 1 and unit else DIGITS[d]) + unit
+    return out
+
+
+def korean_number(n: int) -> str:
+    """정수를 한국어 단위로: 1325 → '천삼백이십오', 191700 → '십구만 천칠백', 5221 → '오천이백이십일'."""
+    if n == 0:
+        return "영"
+    parts = []
+    for unit in ("", "만", "억", "조"):
+        n, chunk = divmod(n, 10000)
+        if chunk:
+            word = _under_10000(chunk)
+            parts.append(("" if unit == "만" and chunk == 1 else word) + unit)
+        if n == 0:
+            break
+    return " ".join(reversed(parts))
+
+
+def _read_number(m: re.Match) -> str:
+    whole, frac = m.group(1).replace(",", ""), m.group(2)
+    text = korean_number(int(whole))
+    if frac:
+        text += " 점 " + "".join(DIGITS[int(c)] for c in frac)
+    return text
+
+
 def speakable(text: str) -> str:
-    """TTS가 어색하게 읽는 기호를 말로 바꾼다."""
-    t = text.replace("·", ", ").replace("S&P", "S앤P").replace("%p", "%포인트")
+    """TTS가 어색하게 읽는 기호·큰 숫자를 말로 바꾼다.
+    1,325원 → '천삼백이십오원', 191,700원 → '십구만 천칠백원', 5,221선 → '오천이백이십일선'.
+    천 단위 이상(쉼표가 있거나 네 자리 이상)인 숫자만 바꾸고, '3대'·'4시' 같은 작은 수는 TTS 에 맡긴다."""
+    t = text.replace("원·달러", "원달러").replace("·", ", ").replace("S&P", "S앤P").replace("%p", "%포인트")
     t = re.sub(r"(?<![\w.])([+-])(\d)", lambda m: ("플러스 " if m.group(1) == "+" else "마이너스 ") + m.group(2), t)
+    t = re.sub(r"(?<![\d.])(\d{1,3}(?:,\d{3})+|\d{4,})(?:\.(\d+))?(?![\d,])", _read_number, t)
     return t
 
 

@@ -66,6 +66,45 @@ def quote_live(sym: str) -> dict:
             "last": last, "prev": prev, "session": session, "history": []}
 
 
+def wait_settled(symbols: list[str], expect_date: str, interval_sec: int = 150, max_wait_min: int = 15,
+                 sleep=None) -> str:
+    """종가 확정 확인: 지정 종목의 마지막 거래일이 expect_date 이고, interval_sec 간격으로 두 번 받은 값이
+    같으면 '확정'으로 본다. 아직 바뀌고 있으면 max_wait_min 까지 다시 확인한다.
+    반환: "settled"(확정) / "holiday"(끝까지 오늘 시세가 없음 = 휴장) / "unsettled"(값이 계속 바뀜·조회 실패)"""
+    import time
+
+    sleep = sleep or time.sleep
+    deadline = dt.datetime.now(KST) + dt.timedelta(minutes=max_wait_min)
+
+    def snap():
+        out = {}
+        for s in symbols:
+            q = quote_daily(s)
+            out[s] = (q["date"], round(q["last"], 2))
+        return out
+
+    prev, seen_today = None, False
+    while True:
+        try:
+            cur = snap()
+        except Exception as ex:
+            print(f"[WARN] 종가 확인 중 시세 실패: {ex}", file=sys.stderr)
+            cur = None
+        if cur and all(d == expect_date for d, _ in cur.values()):
+            seen_today = True
+            if prev == cur:
+                print(f"[OK] 종가 확정: {cur}", file=sys.stderr)
+                return "settled"
+            print(f"종가 확인 중 {dt.datetime.now(KST):%H:%M:%S} {cur} → {interval_sec}초 뒤 다시 확인", file=sys.stderr)
+        else:
+            print(f"오늘({expect_date}) 시세가 아직 없음: {cur}", file=sys.stderr)
+        prev = cur
+        if dt.datetime.now(KST) + dt.timedelta(seconds=interval_sec) > deadline:
+            print(f"[WARN] {max_wait_min}분 안에 종가가 확정되지 않음", file=sys.stderr)
+            return "unsettled" if seen_today else "holiday"
+        sleep(interval_sec)
+
+
 def fmt_value(v: float, unit: str) -> str:
     if unit == "%":
         return f"{v:.2f}%"

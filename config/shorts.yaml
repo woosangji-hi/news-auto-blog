@@ -32,7 +32,11 @@ slots:
   kr_close:
     title: 한국장 마감 브리핑
     post_at: "16:00"
-    lead_min: 10                    # 15:30 마감 + 시세 반영(약 20분) → 15:50 에 만들기 시작
+    lead_min: 13                    # 15:30 마감 + 시세 반영(약 20분) → 15:47 부터 종가 확정 확인
+    settle:                         # 종가 확정 확인: 2분 30초 간격으로 두 번 받은 값이 같으면 확정 (최대 15분 대기)
+      symbols: ["^KS11", "^KQ11"]
+      interval_sec: 150
+      max_wait_min: 15
     days: [0, 1, 2, 3, 4]          # 월~금
     data_mode: daily
     freshness_symbol: "^KS11"
