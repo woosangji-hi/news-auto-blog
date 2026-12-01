@@ -108,7 +108,14 @@ jobs:
             echo "변경 없음"
           else
             git commit -m "brief: $(date +%Y-%m-%d-%H%M)"
-            git push
+            # 같은 저장소에 다른 작업(쇼츠 등)도 push 하므로, 밀리면 최신본을 받아 그 위에 다시 올린다
+            for i in 1 2 3 4 5; do
+              git push && break
+              [ "$i" = 5 ] && exit 1
+              echo "push 밀림 → 최신본 받아 재시도 $i"; sleep $((i * 3))
+              git fetch -q --depth=50 origin "${{ github.ref_name }}"
+              git rebase -q "origin/${{ github.ref_name }}"
+            done
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
