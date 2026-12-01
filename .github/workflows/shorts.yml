@@ -1,18 +1,26 @@
 name: shorts
 
 # 증시 브리핑 쇼츠 하루 3회 (유튜브 쇼츠 · 인스타 릴스 · 틱톡)
-# GitHub 예약 실행은 늦게 시작하는 일이 잦아서 일찍 시작해 영상을 만들어 두고, 목표 시각까지 기다렸다가 올린다.
+# GitHub 예약 실행은 몇십 분~몇 시간씩 늦게 시작하는 일이 있어서(2026-12-01 16시 회차 2시간 25분 지연),
+# 회차마다 예약을 3번 걸어 둔다. 먼저 시작한 실행이 영상을 만들어 목표 시각에 올리고 'posted-날짜-회차' 표식을 남기면,
+# 뒤따르는 예비 실행은 표식을 보고 건너뛴다. 목표 시각 3시간 뒤까지 시작한 실행은 늦게라도 올린다.
 # cron 은 UTC 기준 (한국 = UTC+9).
-#   08:00 오늘의 미국시장 브리핑 ← KST 06:30 = UTC 21:30 전날, 한국 화~토 → UTC 월~금
-#   16:00 한국장 마감 브리핑     ← KST 15:45 = UTC 06:45, 월~금 (장 마감 15:30 이후라 일찍 못 당김 → 지연되면 늦게 올라감)
-#   22:00 미국 프리장 브리핑     ← KST 20:45 = UTC 11:45, 월~금
+#   08:00 오늘의 미국시장 브리핑 ← KST 06:25 / 07:05 / 07:45 (한국 화~토 = UTC 월~금)
+#   16:00 한국장 마감 브리핑     ← KST 15:50 / 16:20 / 17:05 (장 마감 15:30 + 시세 반영 후)
+#   22:00 미국 프리장 브리핑     ← KST 20:40 / 21:20 / 22:05
 # 블로그 워크플로(news-brief)와 겹치지 않도록 이 워크플로는 저장소에 커밋하지 않는다.
 # 결과(영상·대본)는 실행 기록의 Artifacts 에서 7일간 내려받을 수 있다.
 on:
   schedule:
-    - cron: "30 21 * * 1-5"
-    - cron: "45 6 * * 1-5"
-    - cron: "45 11 * * 1-5"
+    - cron: "25 21 * * 1-5"
+    - cron: "5 22 * * 1-5"
+    - cron: "45 22 * * 1-5"
+    - cron: "50 6 * * 1-5"
+    - cron: "20 7 * * 1-5"
+    - cron: "5 8 * * 1-5"
+    - cron: "40 11 * * 1-5"
+    - cron: "20 12 * * 1-5"
+    - cron: "5 13 * * 1-5"
   workflow_dispatch:
     inputs:
       slot:
@@ -31,6 +39,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # 이미 올린 회차인지(아티팩트 표식) 확인용
 
 concurrency:
   group: shorts
@@ -71,6 +80,7 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}   # 이미 올린 회차 확인용 (읽기 전용)
         run: |
           ARGS="--slot ${{ inputs.slot || 'auto' }}"
           # 예약 실행·수동 업로드 실행은 목표 시각(post_at)까지 기다렸다가 업로드, 업로드 체크를 끄면 영상만
@@ -81,6 +91,21 @@ jobs:
           fi
           if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
           python scripts/shorts_pipeline.py $ARGS
+
+      # 업로드에 성공하면 'posted-날짜-회차' 표식을 남긴다 → 같은 회차의 예비 실행은 건너뜀
+      - name: Read posted marker
+        id: posted
+        if: always()
+        run: |
+          if [ -f data/shorts/posted_key.txt ]; then echo "key=$(cat data/shorts/posted_key.txt)" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Mark slot as posted
+        if: always() && steps.posted.outputs.key != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.posted.outputs.key }}
+          path: data/shorts/posted_key.txt
+          retention-days: 3
 
       - name: Keep result
         if: always()

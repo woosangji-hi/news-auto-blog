@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import subprocess
 import sys
 import time
@@ -33,14 +34,40 @@ def post_time(now: dt.datetime, hhmm: str) -> dt.datetime:
     return now.replace(hour=int(hhmm[:2]), minute=int(hhmm[3:]), second=0, microsecond=0)
 
 
+# GitHub 예약 실행은 몇 시간씩 늦을 때가 있어 회차마다 예비 실행을 2~3번 걸어 둔다 (shorts.yml).
+# 목표 시각 100분 전부터 3시간 뒤까지 시작한 실행을 그 회차로 본다. 먼저 올린 실행이 표식을 남기면 나머지는 건너뛴다.
+EARLY_MIN, LATE_MIN = 100, 180
+
+
 def pick_slot(slots: dict, now: dt.datetime) -> str | None:
-    """앞으로 3시간 안(또는 지난 2시간 안)에 올릴 회차."""
+    """목표 시각 100분 전 ~ 3시간 뒤 사이에 있는 회차."""
     best = None
     for name, s in slots.items():
         diff = (post_time(now, s["post_at"]) - now).total_seconds() / 60
-        if -120 <= diff <= 180 and (best is None or abs(diff) < best[0]):
+        if -LATE_MIN <= diff <= EARLY_MIN and (best is None or abs(diff) < best[0]):
             best = (abs(diff), name)
     return best[1] if best else None
+
+
+def posted_key(now: dt.datetime, slot_name: str) -> str:
+    return f"posted-{now:%Y%m%d}-{slot_name}"
+
+
+def already_posted(key: str) -> bool:
+    """GitHub Actions 에서: 같은 날 같은 회차를 이미 올렸는지 (업로드 성공 때 남기는 아티팩트 이름으로 확인)."""
+    token, repo = os.getenv("GITHUB_TOKEN"), os.getenv("GITHUB_REPOSITORY")
+    if not token or not repo:
+        return False
+    import requests
+
+    try:
+        r = requests.get(f"https://api.github.com/repos/{repo}/actions/artifacts", params={"name": key},
+                         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}, timeout=20)
+        r.raise_for_status()
+        return any(not a.get("expired") for a in r.json().get("artifacts", []))
+    except Exception as ex:  # 확인 실패 시엔 올리는 쪽으로 (놓치는 것보다 낫다)
+        print(f"[WARN] 업로드 기록 확인 실패: {ex}")
+        return False
 
 
 def main() -> int:
@@ -63,6 +90,11 @@ def main() -> int:
     print(f"== {slot['title']} ({slot['post_at']} 업로드 목표)")
     if not args.force and now.weekday() not in slot.get("days", range(7)):
         print(f"{'월화수목금토일'[now.weekday()]}요일은 이 회차를 쉽니다.")
+        return 0
+
+    key = posted_key(now, slot_name)
+    if not args.force and not args.no_upload and already_posted(key):
+        print(f"오늘 이 회차는 이미 올렸습니다 ({key}) → 건너뜀")
         return 0
 
     out = ROOT / "data" / "shorts" / f"{now:%Y-%m-%d-%H%M}-{slot_name}"
@@ -107,8 +139,13 @@ def main() -> int:
             print(f"{slot['post_at']}까지 {wait / 60:.0f}분 기다렸다가 올립니다...", flush=True)
             time.sleep(wait)
         uploaded = run(["scripts/shorts_upload.py", "--dir", out]) == 0
+        if uploaded:  # 예비 실행이 같은 회차를 또 올리지 않도록 표식 (워크플로가 이 이름으로 아티팩트를 남김)
+            (ROOT / "data" / "shorts" / "posted_key.txt").write_text(key, encoding="utf-8")
 
     print(f"완료 ({'업로드함' if uploaded else '업로드 안 함'}) → {out.relative_to(ROOT)}")
+    if not args.no_upload and not uploaded:
+        print("업로드 실패 → 예비 실행이 다시 시도합니다")
+        return 1
     return 0
 
 
