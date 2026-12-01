@@ -78,6 +78,8 @@ def main() -> int:
     ap.add_argument("--no-upload", action="store_true")
     ap.add_argument("--wait", action="store_true", help="post_at 시각까지 기다렸다가 업로드")
     ap.add_argument("--force", action="store_true", help="요일·휴장 검사 무시")
+    ap.add_argument("--wait-start", action="store_true",
+                    help="post_at − lead_min 까지 기다렸다가 만들기 시작 (몇 시간 일찍 깨우는 예약용)")
     args = ap.parse_args()
 
     cfg = load_yaml(ROOT / "config" / "shorts.yaml")
@@ -96,6 +98,23 @@ def main() -> int:
     if not args.force and not args.no_upload and already_posted(key):
         print(f"오늘 이 회차는 이미 올렸습니다 ({key}) → 건너뜀")
         return 0
+
+    # 타이머 방식: 예약은 몇 시간 일찍 깨우기만 하고, 여기서 '만들기 시작 시각'(post_at − lead_min)까지 잔다.
+    # GitHub 예약이 몇 시간 늦게 시작해도 정시에 올라간다.
+    if args.wait_start:
+        target = post_time(now, slot["post_at"])
+        start = target - dt.timedelta(minutes=slot.get("lead_min", 15))
+        if now > target + dt.timedelta(minutes=LATE_MIN):
+            print(f"목표 시각 {slot['post_at']} 보다 {LATE_MIN}분 넘게 늦어 건너뜀")
+            return 0
+        sleep_s = (start - now).total_seconds()
+        if sleep_s > 0:
+            print(f"{start:%H:%M} 까지 {sleep_s / 60:.0f}분 기다렸다가 만들기 시작합니다...", flush=True)
+            time.sleep(sleep_s)
+            if not args.no_upload and already_posted(key):
+                print(f"기다리는 동안 다른 실행이 이미 올렸습니다 ({key}) → 건너뜀")
+                return 0
+        now = dt.datetime.now(KST)
 
     out = ROOT / "data" / "shorts" / f"{now:%Y-%m-%d-%H%M}-{slot_name}"
     out.mkdir(parents=True, exist_ok=True)

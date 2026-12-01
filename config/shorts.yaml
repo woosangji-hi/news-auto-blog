@@ -9,6 +9,7 @@ slots:
   us_close:
     title: 오늘의 미국시장 브리핑
     post_at: "08:00"
+    lead_min: 15                    # 간밤 미국장은 06:00 마감 → 07:45 에 만들기 시작
     days: [1, 2, 3, 4, 5]          # 화~토 (월요일 아침엔 새 미국장이 없음)
     data_mode: daily               # 전일 종가 기준
     freshness_symbol: "^GSPC"      # 이 종목의 마지막 거래일이 expect_date 와 다르면 휴장으로 보고 건너뜀
@@ -31,6 +32,7 @@ slots:
   kr_close:
     title: 한국장 마감 브리핑
     post_at: "16:00"
+    lead_min: 10                    # 15:30 마감 + 시세 반영(약 20분) → 15:50 에 만들기 시작
     days: [0, 1, 2, 3, 4]          # 월~금
     data_mode: daily
     freshness_symbol: "^KS11"
@@ -49,6 +51,7 @@ slots:
   us_pre:
     title: 미국 프리장 브리핑
     post_at: "22:00"
+    lead_min: 15                    # 21:45 프리마켓 시세로 만들기 시작
     days: [0, 1, 2, 3, 4]          # 월~금
     data_mode: live                # 지금 시세(선물·프리마켓) vs 전일 종가
     freshness_symbol: "NVDA"       # 오늘 프리마켓 거래가 없으면(미국 휴장) 건너뜀
