@@ -125,6 +125,9 @@ def draw_board(d, quotes: list[dict], title: str) -> None:
         d.rounded_rectangle([60, y + 8, W - 60, y + row_h - 8], radius=28, fill=PANEL)
         mid = y + row_h // 2
         fn = font(52)
+        vw = text_w(d, q["last_text"], font(48, False))
+        while fn.size > 36 and 100 + text_w(d, q["name"], fn) + 30 > 640 - vw:
+            fn = font(fn.size - 2)  # 긴 이름이 가격과 겹치지 않게 글자를 줄임
         d.text((100, mid), q["name"], font=fn, fill=WHITE, anchor="lm")
         val = q["last_text"] + ("" if q["unit"] in ("", "%") else "")
         d.text((640, mid), val, font=font(48, False), fill=GREY, anchor="rm")
@@ -133,25 +136,33 @@ def draw_board(d, quotes: list[dict], title: str) -> None:
 
 
 def draw_bars(d, quotes: list[dict], title: str) -> None:
+    """이름 칸 오른쪽에서만 막대를 그린다 — 긴 이름(마이크로소프트 등)을 막대가 덮지 않도록 이름 폭을 재서 배치."""
     center_text(d, 400, title, font(56), ACCENT)
     n = len(quotes)
     row_h = min(180, 760 // max(n, 1))
     y0 = 520 + (760 - row_h * n) // 2
-    mx = max(abs(q["change_pct"]) for q in quotes) or 1
-    cx, half = W // 2 + 40, 300
+    fn, fl = font(46), font(42)
+    while fn.size > 34 and max(text_w(d, q["name"], fn) for q in quotes) > 360:
+        fn = font(fn.size - 2)
+    left = 70 + max(text_w(d, q["name"], fn) for q in quotes) + 36
+    right = W - 60 - max(text_w(d, q["change_text"], fl) for q in quotes) - 20
+    neg = max([-q["change_pct"] for q in quotes if q["change_pct"] < 0] or [0])
+    pos = max([q["change_pct"] for q in quotes if q["change_pct"] >= 0] or [0])
+    scale = (right - left) / ((neg + pos) or 1)
+    cx = int(left + neg * scale)
     d.line([(cx, y0 - 10), (cx, y0 + row_h * n + 10)], fill=DIM, width=3)
     for i, q in enumerate(quotes):
         y = y0 + i * row_h
         mid = y + row_h // 2
-        bw = int(half * abs(q["change_pct"]) / mx)
+        bw = max(int(abs(q["change_pct"]) * scale), 6)
         c = color_of(q["change_pct"])
-        d.text((70, mid), q["name"], font=font(46), fill=WHITE, anchor="lm")
+        d.text((70, mid), q["name"], font=fn, fill=WHITE, anchor="lm")
         if q["change_pct"] >= 0:
-            d.rounded_rectangle([cx, mid - 34, cx + max(bw, 6), mid + 34], radius=12, fill=c)
-            d.text((cx + max(bw, 6) + 16, mid), q["change_text"], font=font(42), fill=c, anchor="lm")
+            d.rounded_rectangle([cx, mid - 34, cx + bw, mid + 34], radius=12, fill=c)
+            d.text((cx + bw + 16, mid), q["change_text"], font=fl, fill=c, anchor="lm")
         else:
-            d.rounded_rectangle([cx - max(bw, 6), mid - 34, cx, mid + 34], radius=12, fill=c)
-            d.text((cx + 16, mid), q["change_text"], font=font(42), fill=c, anchor="lm")
+            d.rounded_rectangle([cx - bw, mid - 34, cx, mid + 34], radius=12, fill=c)
+            d.text((cx + 16, mid), q["change_text"], font=fl, fill=c, anchor="lm")
 
 
 def draw_headline(d, text: str, big: bool = True) -> None:

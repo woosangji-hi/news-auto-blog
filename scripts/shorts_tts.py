@@ -78,8 +78,10 @@ def speakable(text: str) -> str:
     """TTS가 어색하게 읽는 기호·큰 숫자를 말로 바꾼다.
     1,325원 → '천삼백이십오원', 191,700원 → '십구만 천칠백원', 5,221선 → '오천이백이십일선'.
     천 단위 이상(쉼표가 있거나 네 자리 이상)인 숫자만 바꾸고, '3대'·'4시' 같은 작은 수는 TTS 에 맡긴다."""
-    t = text.replace("원·달러", "원달러").replace("·", ", ").replace("S&P", "S앤P").replace("%p", "%포인트")
+    t = text.replace("원·달러", "원달러").replace("·", ", ").replace("S&P 500", "S&P500").replace("S&P", "S앤P").replace("%p", "%포인트")
     t = re.sub(r"(?<![\w.])([+-])(\d)", lambda m: ("플러스 " if m.group(1) == "+" else "마이너스 ") + m.group(2), t)
+    # 지수 이름에 붙은 숫자는 한 덩어리로: S&P500 → 'S앤P 오백', 나스닥100 → '나스닥 백', 코스피200 → '코스피 이백'
+    t = re.sub(r"(?<=[A-Za-z가-힣])(\d{2,3})(?![\d.,%])", lambda m: " " + korean_number(int(m.group(1))), t)
     t = re.sub(r"(?<![\d.])(\d{1,3}(?:,\d{3})+|\d{4,})(?:\.(\d+))?(?![\d,])", _read_number, t)
     return t
 
