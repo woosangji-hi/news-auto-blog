@@ -68,6 +68,11 @@ def quote_live(sym: str) -> dict:
     else:
         ts, last = meta.get("regularMarketTime"), meta.get("regularMarketPrice")
     prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+    # 오늘 정규장이 아직 안 열린 프리마켓이면 Yahoo의 chartPreviousClose는 '그 전날' 종가(예: 월요일 아침에
+    # 목요일 종가)를 준다. 이때 직전 정규장 종가는 regularMarketPrice 이므로 그것을 기준으로 삼는다.
+    rmt, rmp = meta.get("regularMarketTime"), meta.get("regularMarketPrice")
+    if ts and rmt and rmp and dt.datetime.fromtimestamp(rmt, tz).date() < dt.datetime.fromtimestamp(ts, tz).date():
+        prev = rmp
     if last is None or not prev:
         raise ValueError("데이터 부족")
     session = "live"
