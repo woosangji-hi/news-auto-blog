@@ -6,3 +6,4 @@ matplotlib>=3.8
 Pillow>=10.0
 anthropic>=2.14
 imageio-ffmpeg>=0.5
+holidays>=0.60

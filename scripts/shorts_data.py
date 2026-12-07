@@ -227,11 +227,72 @@ def collect_earnings(cfg: dict, start: dt.datetime, end: dt.datetime) -> list[di
     return out[: cfg.get("earnings_max", 10)]
 
 
+def krx_closed(d: dt.date) -> bool:
+    """한국 증시 휴장일: 주말·공휴일·대체공휴일·연말(12/31)."""
+    import holidays
+
+    return d.weekday() >= 5 or d in holidays.KR(years=d.year) or (d.month, d.day) == (12, 31)
+
+
+def _kr_event(d: dt.date, hhmm: str | None, when: str, name: str, **kw) -> dict:
+    h, m = map(int, (hhmm or "12:00").split(":"))
+    t = dt.datetime.combine(d, dt.time(h, m), KST)
+    return {"kind": "kr", "country": "KRW", "name": name, "kst": t.isoformat(),
+            "kst_text": f"{d.month}/{d.day}({WD[d.weekday()]}) {when}", **kw}
+
+
+def collect_kr(cfg: dict, start: dt.datetime, end: dt.datetime) -> list[dict]:
+    """한국 일정: 금통위(설정 파일) + 자동 계산(선물·옵션 만기, 수출입동향, 휴장, 금통위 의사록) + 추가 일정."""
+    import holidays
+
+    cal = load_yaml(ROOT / cfg.get("kr_calendar", "config/kr_calendar.yaml"))
+    days = [start.date() + dt.timedelta(days=i) for i in range((end.date() - start.date()).days)]
+    inweek = set(days)
+    out = []
+    for d in days:  # 평일 휴장
+        if d.weekday() < 5 and krx_closed(d):
+            name = holidays.KR(years=d.year, language="ko").get(d) or "연말 휴장"
+            out.append(_kr_event(d, None, "종일", f"한국 증시 휴장 ({name})", importance="High"))
+    for ym in {(d.year, d.month) for d in days}:  # 선물·옵션 만기: 둘째 목요일, 휴장이면 그 전 거래일
+        first = dt.date(*ym, 1)
+        exp = first + dt.timedelta(days=(3 - first.weekday()) % 7 + 7)
+        while krx_closed(exp):
+            exp -= dt.timedelta(days=1)
+        if exp in inweek:
+            quarterly = ym[1] in (3, 6, 9, 12)
+            out.append(_kr_event(exp, "15:20", "장 마감 무렵",
+                                 "선물·옵션 동시만기일" if quarterly else "옵션 만기일",
+                                 importance="High" if quarterly else "Medium"))
+    for d in days:  # 수출입동향: 매월 1일 오전 9시
+        if d.day == 1:
+            prev = (d - dt.timedelta(days=1))
+            out.append(_kr_event(d, "09:00", "오전 9:00", f"{prev.month}월 수출입동향 발표", importance="High"))
+    for ds in cal.get("bok_rate_decisions") or []:
+        md = dt.date.fromisoformat(str(ds))
+        if md in inweek:
+            out.append(_kr_event(md, "10:00", "오전", "한국은행 기준금리 결정 (금통위)", importance="High"))
+        minutes = md + dt.timedelta(days=15)                 # 2주가 지난 뒤 첫 화요일
+        minutes += dt.timedelta(days=(1 - minutes.weekday()) % 7)
+        if minutes in inweek:
+            out.append(_kr_event(minutes, "16:00", "오후 4:00",
+                                 f"금통위 의사록 공개 ({md.month}/{md.day} 회의)", importance="Medium"))
+    for x in cal.get("extra") or []:
+        d = dt.date.fromisoformat(str(x["date"]))
+        if d in inweek:
+            hh = x.get("time")
+            out.append(_kr_event(d, hh, (kst_label(dt.datetime.combine(d, dt.time(*map(int, hh.split(":"))), KST))
+                                         .split(" ", 1)[1] if hh else "날짜만 확정"), x["name"],
+                                 importance=x.get("importance", "High")))
+    if not cal.get("bok_rate_decisions") or max(str(x) for x in cal["bok_rate_decisions"]) < start.date().isoformat():
+        print("[WARN] kr_calendar.yaml 에 앞으로의 금통위 날짜가 없습니다 — 새해 일정을 넣어 주세요", file=sys.stderr)
+    return out
+
+
 def collect_events(cfg: dict, now: dt.datetime) -> list[dict]:
     start = now - dt.timedelta(hours=1)
     end = dt.datetime.combine(now.date() + dt.timedelta(days=7 - now.weekday()), dt.time(0, 0), KST)  # 다음 월요일 0시
     events = []
-    for fn in (collect_econ, collect_earnings):
+    for fn in (collect_econ, collect_kr, collect_earnings):
         try:
             got = fn(cfg, start, end)
             events += got
@@ -244,8 +305,9 @@ def collect_events(cfg: dict, now: dt.datetime) -> list[dict]:
     return events
 
 
-def collect_headlines(sources_file: Path, window_hours: int, limit: int) -> list[dict]:
-    srcs = [s for s in load_yaml(sources_file).get("sources", []) if s.get("enabled", True)]
+def collect_headlines(sources_file, window_hours: int, limit: int) -> list[dict]:
+    files = sources_file if isinstance(sources_file, list) else [sources_file]
+    srcs = [s for f in files for s in load_yaml(ROOT / f).get("sources", []) if s.get("enabled", True)]
     cutoff = dt.datetime.now(KST) - dt.timedelta(hours=window_hours)
     seen, items = set(), []
     for s in srcs:
@@ -275,7 +337,8 @@ def main() -> int:
     slot = cfg["slots"][args.slot]
     now = dt.datetime.now(KST)
     quotes = collect_quotes(slot)
-    heads = collect_headlines(ROOT / slot["sources"], slot.get("window_hours", 12), cfg["script"].get("max_headlines", 25))
+    heads = collect_headlines(slot["sources"], slot.get("window_hours", 12),
+                              slot.get("max_headlines", cfg["script"].get("max_headlines", 25)))
     events = collect_events(slot["events"], now) if slot.get("events") else []
     ok = len([q for q in quotes if q["group"] == "index"]) >= 2 and (bool(events) or not slot.get("events"))
     out = {"slot": args.slot, "title": slot["title"], "fetched_at": now.isoformat(), "ok": ok,

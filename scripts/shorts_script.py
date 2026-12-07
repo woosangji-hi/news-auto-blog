@@ -81,10 +81,12 @@ def build_user_message(data: dict, slot_cfg: dict) -> str:
                      f"{q['change_text']} ({chg}) | "
                      f"{'금리라 %포인트로' if q['unit'] == '%' else say_pct(q) + ' ' + say_dir(q)} | {q['date']} | {q['session']}")
     if data.get("events"):
-        lines += ["", "[이번 주 일정] (시각은 한국 시간. 출처: Forex Factory 경제일정, Nasdaq 실적일정)",
+        lines += ["", "[이번 주 일정] (시각은 한국 시간. 출처: Forex Factory 경제일정, Nasdaq 실적일정, 한국 일정은 한국은행 발표·거래소 규칙으로 계산)",
                   "key | 구분 | 한국 시간(kst_text) | 국가 | 원문 이름 | 중요도·발표 시점 | 예상 | 이전"]
         for e in data["events"]:
-            if e["kind"] == "econ":
+            if e["kind"] == "kr":
+                lines.append(f"{e['key']} | 한국 | {e['kst_text']} | 한국 | {e['name']} | {e.get('importance', '')} | - | -")
+            elif e["kind"] == "econ":
                 lines.append(f"{e['key']} | 경제 | {e['kst_text']} | {e['country']} | {e['name']} | {e['impact']} | "
                              f"{e['forecast'] or '-'} | {e['previous'] or '-'}")
             else:

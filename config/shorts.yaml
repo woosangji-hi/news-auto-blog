@@ -84,13 +84,15 @@ slots:
       other_high: [EUR, JPY, GBP, CNY]   # 그 밖의 나라는 High 만 (ECB·일본은행 등)
       earnings_min_cap_usd: 30000000000  # 시가총액 300억 달러 이상 기업 실적만
       earnings_max: 10
+      kr_calendar: config/kr_calendar.yaml   # 한국 일정 (금통위·만기일·수출입·휴장)
     symbols:
       - {sym: "^GSPC", name: "S&P500", group: index}
       - {sym: "^IXIC", name: "나스닥", group: index}
       - {sym: "^DJI", name: "다우", group: index}
       - {sym: "^KS11", name: "코스피", group: index}
       - {sym: "^KQ11", name: "코스닥", group: index}
-    sources: config/sources_us.yaml
+    sources: [config/sources_us.yaml, config/sources_kr.yaml, config/sources_week.yaml]   # 한국 실적·지표 일정 기사도
+    max_headlines: 40
     window_hours: 60               # 주말 뉴스까지
 
 # ── 대본 (Claude API) ───────────────────────────────────
