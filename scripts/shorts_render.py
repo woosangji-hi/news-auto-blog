@@ -165,6 +165,30 @@ def draw_bars(d, quotes: list[dict], title: str) -> None:
             d.text((cx + 16, mid), q["change_text"], font=fl, fill=c, anchor="lm")
 
 
+def draw_schedule(d, events: list[dict], labels: dict, title: str) -> None:
+    """이번 주 일정 목록: 왼쪽 날짜(요일)·시각, 오른쪽 일정 이름. 시각은 한국 시간."""
+    center_text(d, 400, title, font(56), ACCENT)
+    n = len(events)
+    row_h = min(170, 760 // max(n, 1))
+    y0 = 520 + (760 - row_h * n) // 2
+    for i, e in enumerate(events):
+        y = y0 + i * row_h
+        d.rounded_rectangle([60, y + 8, W - 60, y + row_h - 8], radius=28, fill=PANEL)
+        mid = y + row_h // 2
+        m = re.match(r"(\d+/\d+)\((.)\)\s*(.*)", e["kst_text"])
+        day, wd, when = (m.group(1), m.group(2), m.group(3)) if m else (e["kst_text"], "", "")
+        d.rounded_rectangle([90, mid - 52, 290, mid + 52], radius=20, fill=(44, 60, 98))
+        d.text((190, mid - 18), f"{wd}요일" if wd else day, font=font(40), fill=ACCENT, anchor="mm")
+        d.text((190, mid + 26), day, font=font(30, False), fill=GREY, anchor="mm")
+        label = labels.get(e["key"], e["name"])
+        fl = font(52)
+        while fl.size > 36 and text_w(d, label, fl) > W - 60 - 330 - 30:
+            fl = font(fl.size - 2)
+        d.text((330, mid - (20 if when else 0)), label, font=fl, fill=WHITE, anchor="lm")
+        if when:
+            d.text((330, mid + 32), when, font=font(34, False), fill=GREY, anchor="lm")
+
+
 def draw_headline(d, text: str, big: bool = True) -> None:
     f = font(104 if big else 88)
     lines = wrap(d, text, f, W - 160)[:3]
@@ -233,6 +257,8 @@ def main() -> int:
     data = json.loads((base / "data.json").read_text(encoding="utf-8"))
     script = json.loads((base / "script.json").read_text(encoding="utf-8"))
     qmap = {q["key"]: q for q in data["quotes"]}
+    emap = {e["key"]: e for e in data.get("events", [])}
+    labels = {x["key"]: x["label"] for x in script.get("event_labels", [])}
     frames = base / "frames"
     frames.mkdir(exist_ok=True)
     for old in frames.glob("*.png"):
@@ -260,6 +286,8 @@ def main() -> int:
             qs = [qmap[k] for k in s["keys"] if k in qmap]
             if s["visual"] == "board" and qs:
                 draw_board(d, qs, s["headline"])
+            elif s["visual"] == "schedule" and any(k in emap for k in s["keys"]):
+                draw_schedule(d, [emap[k] for k in s["keys"] if k in emap], labels, s["headline"])
             elif s["visual"] == "bars" and qs:
                 draw_bars(d, qs, s["headline"])
             elif s["visual"] == "outro":

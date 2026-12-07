@@ -43,6 +43,8 @@ def pick_slot(slots: dict, now: dt.datetime) -> str | None:
     """목표 시각 100분 전 ~ 3시간 뒤 사이에 있는 회차."""
     best = None
     for name, s in slots.items():
+        if now.weekday() not in s.get("days", range(7)):  # 같은 시각 회차가 둘(월요일 08:00 = 이번 주 일정)이면 요일로 구분
+            continue
         diff = (post_time(now, s["post_at"]) - now).total_seconds() / 60
         if -LATE_MIN <= diff <= EARLY_MIN and (best is None or abs(diff) < best[0]):
             best = (abs(diff), name)

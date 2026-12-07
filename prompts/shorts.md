@@ -38,4 +38,5 @@
   - visual: headline | board | bars | outro
   - keys: board/bars 일 때 보여줄 [시세] key 목록 (예: ["Q1","Q2","Q3"]). 그 외엔 빈 배열.
   - headline: 화면에 크게 띄울 짧은 문구 6~18자 (headline/outro 장면은 필수, 나머지는 장면 제목).
+- event_labels: 이 회차에서는 쓰지 않으므로 빈 배열 [].
 - source_ids: 대본에 실제로 사용한 헤드라인 번호 목록.

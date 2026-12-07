@@ -9,6 +9,7 @@ name: shorts
 #   us_close  08:00   07:45        02:40, 04:40  (한국 화~토 = UTC 월~금)
 #   kr_close  16:00   15:50        10:40, 12:40  (월~금)
 #   us_pre    22:00   21:45        16:40, 18:40  (월~금)
+#   week_ahead 08:00  07:45        02:40, 04:40  (월요일만 = UTC 일요일) — 이번 주 경제·실적 일정
 # 블로그 워크플로(news-brief·timer)와 겹치지 않도록 이 워크플로는 저장소에 커밋하지 않는다.
 # 결과(영상·대본)는 실행 기록의 Artifacts 에서 7일간 내려받을 수 있다.
 on:
@@ -19,12 +20,14 @@ on:
     - cron: "40 3 * * 1-5"    # kr_close (KST 12:40, 예비)
     - cron: "40 7 * * 1-5"    # us_pre   (KST 16:40)
     - cron: "40 9 * * 1-5"    # us_pre   (KST 18:40, 예비)
+    - cron: "40 17 * * 0"     # week_ahead (KST 월 02:40)
+    - cron: "40 19 * * 0"     # week_ahead (KST 월 04:40, 예비)
   workflow_dispatch:
     inputs:
       slot:
         description: "회차 (auto = 지금 시각 기준)"
         type: choice
-        options: [auto, us_close, kr_close, us_pre]
+        options: [auto, us_close, kr_close, us_pre, week_ahead]
         default: auto
       upload:
         description: "업로드까지 (끄면 영상만 만듦)"
@@ -41,7 +44,7 @@ permissions:
 
 # 같은 회차의 타이머 두 개는 한 줄로 서서 차례로 실행 (뒤의 것은 표식을 보고 건너뜀)
 concurrency:
-  group: shorts-${{ github.event.schedule && fromJSON('{"40 17 * * 1-5":"us_close","40 19 * * 1-5":"us_close","40 1 * * 1-5":"kr_close","40 3 * * 1-5":"kr_close","40 7 * * 1-5":"us_pre","40 9 * * 1-5":"us_pre"}')[github.event.schedule] || format('manual-{0}', github.run_id) }}
+  group: shorts-${{ github.event.schedule && fromJSON('{"40 17 * * 1-5":"us_close","40 19 * * 1-5":"us_close","40 1 * * 1-5":"kr_close","40 3 * * 1-5":"kr_close","40 7 * * 1-5":"us_pre","40 9 * * 1-5":"us_pre","40 17 * * 0":"week_ahead","40 19 * * 0":"week_ahead"}')[github.event.schedule] || format('manual-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -87,6 +90,7 @@ jobs:
               "40 17 * * 1-5"|"40 19 * * 1-5") slot=us_close ;;
               "40 1 * * 1-5"|"40 3 * * 1-5")   slot=kr_close ;;
               "40 7 * * 1-5"|"40 9 * * 1-5")   slot=us_pre ;;
+              "40 17 * * 0"|"40 19 * * 0")     slot=week_ahead ;;
               *) echo "알 수 없는 예약"; exit 1 ;;
             esac
             ARGS="--slot $slot --wait-start --wait"

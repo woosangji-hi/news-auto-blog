@@ -72,6 +72,27 @@ slots:
     sources: config/sources_pre.yaml
     window_hours: 10
 
+  week_ahead:                      # 월요일 아침: 이번 주 경제지표·중앙은행·주요 실적 일정 (+ 지난주 성적)
+    title: 이번 주 증시 일정
+    post_at: "08:00"
+    lead_min: 25                    # 경제일정 사이트가 잠깐 거절(429)하면 몇 분 기다렸다 다시 받으므로 여유 있게
+    days: [0]                      # 월요일만 (us_close 는 화~토라 겹치지 않음)
+    data_mode: weekly              # 지난주 성적 = 마지막 종가 vs 5거래일 전
+    prompt: prompts/shorts_week.md
+    events:
+      econ_countries: [USD]        # 미국은 중요도 High·Medium 모두
+      other_high: [EUR, JPY, GBP, CNY]   # 그 밖의 나라는 High 만 (ECB·일본은행 등)
+      earnings_min_cap_usd: 30000000000  # 시가총액 300억 달러 이상 기업 실적만
+      earnings_max: 10
+    symbols:
+      - {sym: "^GSPC", name: "S&P500", group: index}
+      - {sym: "^IXIC", name: "나스닥", group: index}
+      - {sym: "^DJI", name: "다우", group: index}
+      - {sym: "^KS11", name: "코스피", group: index}
+      - {sym: "^KQ11", name: "코스닥", group: index}
+    sources: config/sources_us.yaml
+    window_hours: 60               # 주말 뉴스까지
+
 # ── 대본 (Claude API) ───────────────────────────────────
 script:
   model: claude-sonnet-5-5         # 환경변수 SHORTS_MODEL 이 우선. 비용 비교는 쇼츠가이드.md

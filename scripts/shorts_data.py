@@ -44,6 +44,19 @@ def quote_daily(sym: str) -> dict:
             "history": [{"date": d, "close": round(c, 4)} for d, c in days[-5:]]}
 
 
+def quote_weekly(sym: str) -> dict:
+    """지난 한 주(5거래일) 성적: 마지막 종가 vs 5거래일 전 종가 (월요일 '이번 주 일정' 회차용)."""
+    res = _chart(sym, {"range": "1mo", "interval": "1d"})
+    tz = dt.timezone(dt.timedelta(seconds=res["meta"].get("gmtoffset", 0)))
+    closes = res["indicators"]["quote"][0]["close"]
+    days = [(dt.datetime.fromtimestamp(ts, tz).date().isoformat(), c)
+            for ts, c in zip(res["timestamp"], closes) if c is not None]
+    if len(days) < 6:
+        raise ValueError("데이터 부족")
+    return {"date": days[-1][0], "last": days[-1][1], "prev": days[-6][1], "session": "week",
+            "history": [{"date": d, "close": round(c, 4)} for d, c in days[-6:]]}
+
+
 def quote_live(sym: str) -> dict:
     """지금 시세(프리마켓·선물 포함) vs 전일 종가 (프리장 브리핑용)."""
     res = _chart(sym, {"range": "1d", "interval": "5m", "includePrePost": "true"})
@@ -115,7 +128,7 @@ def fmt_value(v: float, unit: str) -> str:
 
 def collect_quotes(slot: dict) -> list[dict]:
     out = []
-    fn = quote_live if slot.get("data_mode") == "live" else quote_daily
+    fn = {"live": quote_live, "weekly": quote_weekly}.get(slot.get("data_mode"), quote_daily)
     for i, s in enumerate(slot["symbols"], 1):
         try:
             q = fn(s["sym"])
@@ -134,6 +147,101 @@ def collect_quotes(slot: dict) -> list[dict]:
         out.append(item)
         print(f"[OK] {s['name']} {item['last_text']} ({item['change_text']})", file=sys.stderr)
     return out
+
+
+# ── 이번 주 일정 (월요일 회차) ─────────────────────────────
+FF_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"   # Forex Factory 주간 경제일정 (무료 공개 JSON)
+NASDAQ_URL = "https://api.nasdaq.com/api/calendar/earnings"          # 나스닥 실적발표 일정
+WD = "월화수목금토일"
+
+
+def kst_label(t: dt.datetime) -> str:
+    """12/10(목) 밤 10:30 — 시청자가 듣는 한국 시간 표현."""
+    part = "새벽" if t.hour < 6 else "아침" if t.hour < 12 else "오후" if t.hour < 18 else "밤"
+    h12 = t.hour if t.hour <= 12 else t.hour - 12
+    return f"{t.month}/{t.day}({WD[t.weekday()]}) {part} {h12}:{t.minute:02d}"
+
+
+def collect_econ(cfg: dict, start: dt.datetime, end: dt.datetime) -> list[dict]:
+    import time
+
+    for wait in (60, 180, 0):   # Forex Factory 는 짧은 시간에 여러 번 받으면 429(잠시 거절) → 기다렸다 재시도
+        r = requests.get(FF_URL, headers={"User-Agent": UA}, timeout=20)
+        if r.status_code != 429 or not wait:
+            break
+        print(f"[INFO] 경제일정 429 → {wait}초 뒤 재시도", file=sys.stderr)
+        time.sleep(wait)
+    r.raise_for_status()
+    main, other = set(cfg.get("econ_countries", ["USD"])), set(cfg.get("other_high", []))
+    out = []
+    for e in r.json():
+        t = dt.datetime.fromisoformat(e["date"]).astimezone(KST)
+        if not start <= t < end:
+            continue
+        keep = (e["country"] in main and e["impact"] in ("High", "Medium")) or (e["country"] in other and e["impact"] == "High")
+        if not keep:
+            continue
+        out.append({"kind": "econ", "country": e["country"], "name": e["title"], "impact": e["impact"],
+                    "kst": t.isoformat(), "kst_text": kst_label(t),
+                    "forecast": e.get("forecast", ""), "previous": e.get("previous", "")})
+    return out
+
+
+def collect_earnings(cfg: dict, start: dt.datetime, end: dt.datetime) -> list[dict]:
+    """미국 날짜 기준 실적 일정 → 한국 시간 표현. 장 시작 전 발표 = 그날 한국 밤, 장 마감 후 = 다음 날 한국 새벽."""
+    min_cap, out = cfg.get("earnings_min_cap_usd", 30e9), []
+    h = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Accept": "application/json"}
+    monday = start.date() - dt.timedelta(days=start.weekday())
+    day, last = monday, monday + dt.timedelta(days=4)   # 미국 날짜 기준 이번 주 월~금
+    while day <= last:
+        if day.weekday() < 5:
+            try:
+                r = requests.get(NASDAQ_URL, params={"date": day.isoformat()}, headers=h, timeout=20)
+                r.raise_for_status()
+                rows = ((r.json().get("data") or {}).get("rows")) or []
+            except Exception as ex:
+                print(f"[WARN] 실적 일정 {day} 실패: {ex}", file=sys.stderr)
+                rows = []
+            for row in rows:
+                try:
+                    cap = float(row["marketCap"].replace("$", "").replace(",", ""))
+                except (ValueError, AttributeError):
+                    continue
+                if cap < min_cap:
+                    continue
+                timing = row.get("time", "")
+                if timing == "time-after-hours":
+                    k = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(6, 0), KST)
+                    when, txt = "장 마감 후", f"{k.month}/{k.day}({WD[k.weekday()]}) 새벽"
+                elif timing == "time-pre-market":
+                    k = dt.datetime.combine(day, dt.time(21, 0), KST)
+                    when, txt = "장 시작 전", f"{k.month}/{k.day}({WD[k.weekday()]}) 밤"
+                else:
+                    k = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(12, 0), KST)
+                    when, txt = "시각 미정", f"{day.month}/{day.day}({WD[day.weekday()]}) 미국 날짜·시각 미정"
+                out.append({"kind": "earnings", "country": "USD", "name": row["name"], "symbol": row["symbol"],
+                            "market_cap_b": round(cap / 1e9), "us_date": day.isoformat(), "when": when,
+                            "kst": k.isoformat(), "kst_text": txt, "eps_forecast": row.get("epsForecast", "")})
+        day += dt.timedelta(days=1)
+    out.sort(key=lambda x: -x["market_cap_b"])
+    return out[: cfg.get("earnings_max", 10)]
+
+
+def collect_events(cfg: dict, now: dt.datetime) -> list[dict]:
+    start = now - dt.timedelta(hours=1)
+    end = dt.datetime.combine(now.date() + dt.timedelta(days=7 - now.weekday()), dt.time(0, 0), KST)  # 다음 월요일 0시
+    events = []
+    for fn in (collect_econ, collect_earnings):
+        try:
+            got = fn(cfg, start, end)
+            events += got
+            print(f"[OK] {fn.__name__}: {len(got)}건", file=sys.stderr)
+        except Exception as ex:
+            print(f"[WARN] {fn.__name__} 실패: {ex}", file=sys.stderr)
+    events.sort(key=lambda e: e["kst"])
+    for i, e in enumerate(events, 1):
+        e["key"] = f"E{i}"
+    return events
 
 
 def collect_headlines(sources_file: Path, window_hours: int, limit: int) -> list[dict]:
@@ -168,12 +276,15 @@ def main() -> int:
     now = dt.datetime.now(KST)
     quotes = collect_quotes(slot)
     heads = collect_headlines(ROOT / slot["sources"], slot.get("window_hours", 12), cfg["script"].get("max_headlines", 25))
-    out = {"slot": args.slot, "title": slot["title"], "fetched_at": now.isoformat(),
-           "ok": len([q for q in quotes if q["group"] == "index"]) >= 2,
-           "quote_source": "Yahoo Finance", "quotes": quotes, "headlines": heads}
+    events = collect_events(slot["events"], now) if slot.get("events") else []
+    ok = len([q for q in quotes if q["group"] == "index"]) >= 2 and (bool(events) or not slot.get("events"))
+    out = {"slot": args.slot, "title": slot["title"], "fetched_at": now.isoformat(), "ok": ok,
+           "quote_source": "Yahoo Finance" + (" · 일정: Forex Factory, Nasdaq" if events else ""),
+           "change_basis": "지난주 대비(5거래일)" if slot.get("data_mode") == "weekly" else "전일 대비",
+           "quotes": quotes, "headlines": heads, "events": events}
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"시세 {len(quotes)}건 · 헤드라인 {len(heads)}건 → {args.out}", file=sys.stderr)
+    print(f"시세 {len(quotes)}건 · 헤드라인 {len(heads)}건 · 일정 {len(events)}건 → {args.out}", file=sys.stderr)
     return 0 if out["ok"] else 2
 
 

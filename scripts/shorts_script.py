@@ -28,11 +28,11 @@ try:
 except ImportError:
     pass
 
-VISUALS = ["headline", "board", "bars", "outro"]
+VISUALS = ["headline", "board", "bars", "schedule", "outro"]   # schedule = 이번 주 일정 목록 (월요일 회차)
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["title", "cover_text", "description", "hashtags", "scenes", "source_ids"],
+    "required": ["title", "cover_text", "description", "hashtags", "scenes", "event_labels", "source_ids"],
     "properties": {
         "title": {"type": "string"},
         "cover_text": {"type": "string"},
@@ -47,6 +47,9 @@ SCHEMA = {
                 "keys": {"type": "array", "items": {"type": "string"}},
                 "headline": {"type": "string"},
             }}},
+        "event_labels": {"type": "array", "items": {  # schedule 화면에 띄울 일정 이름 (한국어)
+            "type": "object", "additionalProperties": False, "required": ["key", "label"],
+            "properties": {"key": {"type": "string"}, "label": {"type": "string"}}}},
         "source_ids": {"type": "array", "items": {"type": "integer"}},
     },
 }
@@ -71,12 +74,22 @@ def build_user_message(data: dict, slot_cfg: dict) -> str:
              f"이 영상은 {slot_cfg['post_at']}에 올라갑니다. 다음 브리핑 안내에 참고하세요: "
              "아침 8시 미국시장, 오후 4시 한국장 마감, 밤 10시 미국 프리장.", "",
              "[시세] (출처: Yahoo Finance. 이 숫자만 사용)",
-             "key | 이름 | 구분 | 현재/종가 | 전일 대비 | 말할 등락률(반올림 완료) | 기준일 | 세션"]
+             f"key | 이름 | 구분 | 현재/종가 | {data.get('change_basis', '전일 대비')} | 말할 등락률(반올림 완료) | 기준일 | 세션"]
     for q in data["quotes"]:
         chg = f"{q['change']:+,.0f}" if abs(q["last"]) >= 1000 else f"{q['change']:+,.2f}"
         lines.append(f"{q['key']} | {q['name']} | {q['group']} | {q['last_text']}{q['unit'] if q['unit'] != '%' else ''} | "
                      f"{q['change_text']} ({chg}) | "
                      f"{'금리라 %포인트로' if q['unit'] == '%' else say_pct(q) + ' ' + say_dir(q)} | {q['date']} | {q['session']}")
+    if data.get("events"):
+        lines += ["", "[이번 주 일정] (시각은 한국 시간. 출처: Forex Factory 경제일정, Nasdaq 실적일정)",
+                  "key | 구분 | 한국 시간(kst_text) | 국가 | 원문 이름 | 중요도·발표 시점 | 예상 | 이전"]
+        for e in data["events"]:
+            if e["kind"] == "econ":
+                lines.append(f"{e['key']} | 경제 | {e['kst_text']} | {e['country']} | {e['name']} | {e['impact']} | "
+                             f"{e['forecast'] or '-'} | {e['previous'] or '-'}")
+            else:
+                lines.append(f"{e['key']} | 실적 | {e['kst_text']} | 미국 | {e['name']} ({e['symbol']}, 시가총액 {e['market_cap_b']}0억 달러) | "
+                             f"{e['when']} | - | -")
     lines += ["", "[헤드라인] (번호 | 시각 | 출처 | 제목)"]
     for i, h in enumerate(data["headlines"], 1):
         lines.append(f"{i} | {h['time']} | {h['source']} | {h['title']}")
@@ -107,6 +120,11 @@ def allowed_numbers(data: dict) -> set[str]:
             ok |= _num_variants(v)
         if q["unit"] == "%":  # 금리 변화: bp 와 %포인트
             ok |= _num_variants(q["change"] * 100) | _num_variants(q["change"])
+    for e in data.get("events", []):  # 일정의 날짜·시각·예상치·이전치
+        ok |= {str(i) for i in range(0, 25)}
+        for f in (e["kst_text"], e["name"], e.get("forecast", ""), e.get("previous", "")):
+            for n in NUM_RE.findall(f or ""):
+                ok |= _num_variants(float(n.replace(",", "")))
     for h in data["headlines"]:
         for n in NUM_RE.findall(h["title"]):
             ok |= _num_variants(float(n.replace(",", "")))
@@ -120,6 +138,8 @@ def allowed_numbers(data: dict) -> set[str]:
 def validate(script: dict, data: dict, cfg: dict) -> list[str]:
     errs = []
     keys = {q["key"] for q in data["quotes"]}
+    ekeys = {e["key"] for e in data.get("events", [])}
+    labels = {x["key"] for x in script.get("event_labels", []) if x.get("label")}
     narr = " ".join(s["narration"] for s in script["scenes"])
     n = len(re.sub(r"\s", "", narr))
     lo, hi = cfg["script"]["target_chars"]
@@ -128,10 +148,20 @@ def validate(script: dict, data: dict, cfg: dict) -> list[str]:
     if not 4 <= len(script["scenes"]) <= 8:
         errs.append(f"장면 수 {len(script['scenes'])}개 (5~7개)")
     for i, s in enumerate(script["scenes"], 1):
-        bad = [k for k in s["keys"] if k not in keys]
-        if bad:
-            errs.append(f"장면{i}: 없는 시세 key {bad}")
-        if s["visual"] in ("board", "bars") and not s["keys"]:
+        if s["visual"] == "schedule":
+            bad = [k for k in s["keys"] if k not in ekeys]
+            if bad:
+                errs.append(f"장면{i}: 없는 일정 key {bad} (schedule 장면은 E키만)")
+            nolabel = [k for k in s["keys"] if k in ekeys and k not in labels]
+            if nolabel:
+                errs.append(f"장면{i}: event_labels 에 이름이 없는 일정 {nolabel}")
+            if len(s["keys"]) > 5:
+                errs.append(f"장면{i}: 일정은 한 화면에 5개까지")
+        else:
+            bad = [k for k in s["keys"] if k not in keys]
+            if bad:
+                errs.append(f"장면{i}: 없는 시세 key {bad}")
+        if s["visual"] in ("board", "bars", "schedule") and not s["keys"]:
             errs.append(f"장면{i}: {s['visual']} 장면인데 keys 가 비어 있음")
     for p in cfg.get("banned_phrases", []):
         if p in narr or p in script["title"]:
@@ -233,8 +263,23 @@ def mock_script(data: dict) -> dict:
         {"narration": "다음 브리핑에서 이어서 정리해 드릴게요. 구독해 두세요.",
          "visual": "outro", "keys": [], "headline": "구독하고 매일 받아보기"},
     ]
+    ev = data.get("events", [])
+    labels = []
+    if ev:
+        econ = [e for e in ev if e["kind"] == "econ"][:4]
+        earn = [e for e in ev if e["kind"] == "earnings"][:4]
+        labels = [{"key": e["key"], "label": e["name"][:14]} for e in econ + earn]
+        sched = []
+        if econ:
+            sched.append({"narration": "이번 주 주요 경제 일정입니다. 테스트 대본이라 이름은 원문 그대로 보여 줍니다.",
+                          "visual": "schedule", "keys": [e["key"] for e in econ], "headline": "이번 주 경제 일정"})
+        if earn:
+            sched.append({"narration": "주요 기업 실적 발표 일정도 확인해 두세요.",
+                          "visual": "schedule", "keys": [e["key"] for e in earn], "headline": "주요 실적 발표"})
+        scenes = scenes[:2] + sched + scenes[-1:]
     return {"title": f"[테스트] {data['title']} {top['name']} {pct(top)}", "cover_text": f"{top['name']} {pct(top)}",
-            "description": "테스트용 대본입니다.", "hashtags": ["증시", "주식", "경제"], "scenes": scenes, "source_ids": []}
+            "description": "테스트용 대본입니다.", "hashtags": ["증시", "주식", "경제"], "scenes": scenes,
+            "event_labels": labels, "source_ids": []}
 
 
 def main() -> int:
@@ -251,7 +296,7 @@ def main() -> int:
         script, usages = mock_script(data), []
     else:
         lo, hi = cfg["script"]["target_chars"]
-        system = (ROOT / "prompts" / "shorts.md").read_text(encoding="utf-8") \
+        system = (ROOT / slot_cfg.get("prompt", "prompts/shorts.md")).read_text(encoding="utf-8") \
             .replace("{{MIN_CHARS}}", str(lo)).replace("{{MAX_CHARS}}", str(hi))
         messages = [{"role": "user", "content": build_user_message(data, slot_cfg)}]
         script, usage, content = call_claude(system, messages, cfg)
