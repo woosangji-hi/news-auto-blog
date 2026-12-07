@@ -31,7 +31,7 @@ except ImportError:
 
 PY = sys.executable
 PLATFORM_KO = {"naver": "네이버", "tistory": "티스토리"}
-SLOT_TITLE = {"brief": "08시 오늘의 브리핑", "noon": "12시 시사", "afternoon": "15시 경제", "evening": "18시 일상"}
+SLOT_TITLE = {"brief": "08시 오늘의 브리핑", "noon": "12시 정보글(경제)", "evening": "18시 정보글(생활)"}
 
 TOPIC_RULES = {
     "us_brief": "- 간밤 미국 증시 마감을 다룬다. 시세 파일 숫자를 중심으로, 기사에서 움직임의 이유를 찾는다.",
@@ -40,6 +40,21 @@ TOPIC_RULES = {
     "일상": "- 기사 중 생활 밀착 정보(지원금·혜택 신청, 절약, 장바구니 물가, 세금·공과금 일정 등)를 골라 생활 정보형으로 쓴다.\n"
             "- 블로그 주인의 경험을 지어내지 않는다. 생활 정보 기사가 없으면 경제·사회 기사 중 생활 영향이 큰 것을 생활 관점으로 풀어 쓴다.",
 }
+_INFO_COMMON = (
+    "- 뉴스 요약이 아니라 **검색해서 찾아 읽는 정보글** 1편을 쓴다 (CLAUDE.md '정보글'). 오늘 기사는 시의성 있는 계기로만 쓴다.\n"
+    "- 위 '최근에 쓴 초안 제목'과 겹치는 주제·각도는 피한다.\n"
+    "- 한도·세율·금리·조건·신청 기간 같은 숫자와 사실은 기사 또는 WebFetch로 연 **공식 페이지**(정부·공공기관 .go.kr/.or.kr,\n"
+    "  한국거래소 krx.co.kr 등)에서 확인한 것만 쓴다. 확인 못 한 숫자는 빼고 \"확인처\"를 안내한다. WebFetch는 최대 5건.\n"
+    "- 출처 링크는 기사 목록의 link 또는 실제로 연 공식 페이지 주소만.\n"
+)
+TOPIC_RULES["info_money"] = _INFO_COMMON + (
+    "- 주제 범위(돈·금융): ETF·ISA·연금저축·IRP, 예적금·파킹통장 고르는 법, 대출 금리·DSR, 청약, 연말정산·종합소득세,\n"
+    "  해외주식·배당 세금, 환전, 금리·환율이 내 지갑에 미치는 영향 같은 '방법·비교·정리'형. 지금 시기에 검색이 많은 주제 우선.\n"
+    "- 특정 상품 매수 권유 금지. 상품은 비교·정리만.")
+TOPIC_RULES["info_life"] = _INFO_COMMON + (
+    "- 주제 범위(생활): 지원금·바우처·환급 신청법, 공과금·통신비·보험료·난방비 절약, 교통·문화 할인, 바뀌는 생활 제도,\n"
+    "  계절·연말연시에 필요한 생활 정보. '누가 / 얼마 / 언제까지 / 어디서 신청' 이 한눈에 보이게.\n"
+    "- 블로그 주인의 경험을 지어내지 않는다 (\"이런 분이라면 확인해 보세요\" 식).")
 
 
 def run(cmd: list, **kw) -> int:
@@ -105,7 +120,7 @@ def main() -> int:
     # 1) 수집
     sources = args.sources or str(ROOT / slot["sources"])
     rc = run([PY, "scripts/collect.py", "fetch", "--out", batch, "--sources", sources])
-    if rc == 3:
+    if rc == 3 and kind != "info":  # 정보글은 기사가 적어도 쓸 수 있음
         print("새 기사가 부족해 종료합니다 (정상).")
         return 0
     if rc != 0:
@@ -147,7 +162,12 @@ def main() -> int:
         for rel, p, c in drafts)
     if post_rel:
         draft_list += f"\n- `{post_rel}` — 자체 사이트 글 (CLAUDE.md 사이트 글 형식, date: {now:%Y-%m-%d %H:%M:00 +0900})"
-    topic_rule = TOPIC_RULES["us_brief"] if kind == "us_brief" else TOPIC_RULES.get(drafts[0][2], "")
+    if kind == "us_brief":
+        topic_rule = TOPIC_RULES["us_brief"]
+    elif kind == "info":
+        topic_rule = TOPIC_RULES[slot["theme"]]
+    else:
+        topic_rule = TOPIC_RULES.get(drafts[0][2], "")
     market_line = (f"- 시세 파일: `{market.relative_to(ROOT).as_posix()}` (ok=false 면 시세 없이 기사 숫자만 사용. "
                    "출처 표기: Yahoo Finance)") if market else ""
     if calendar:
@@ -167,7 +187,7 @@ def main() -> int:
         "SLOT_TITLE": SLOT_TITLE.get(slot_name, slot_name),
         "BATCH_PATH": batch.relative_to(ROOT).as_posix(),
         "MARKET_LINE": market_line,
-        "RECENT_TITLES": recent_titles(),
+        "RECENT_TITLES": recent_titles(40 if kind == "info" else 8),
         "TOPIC_RULE": topic_rule,
         "DRAFT_LIST": draft_list,
         "MIN_CHARS": limits.get("min_chars", 800),

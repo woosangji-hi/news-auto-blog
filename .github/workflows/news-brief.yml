@@ -10,7 +10,7 @@ on:
       slot:
         description: "회차 (auto = 지금 시각 기준)"
         type: choice
-        options: [auto, brief, noon, afternoon, evening]
+        options: [auto, brief, noon, evening]
         default: auto
       dry_run:
         description: "수집만 테스트 (Claude 호출 안 함)"

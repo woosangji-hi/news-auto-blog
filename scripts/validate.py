@@ -154,7 +154,8 @@ def draft_body(raw: str) -> str:
     return re.sub(r"^\[(?:대표이미지|표\d+|그래프\d+)\]\s*$", "", body, flags=re.M)
 
 
-def validate_draft(path: Path, batch: dict, cfg: dict, limits: dict, category: str, post_main: str) -> Report:
+def validate_draft(path: Path, batch: dict, cfg: dict, limits: dict, category: str, post_main: str,
+                   kind: str = "") -> Report:
     rep = Report(f"초안 {path.name} ({category})")
     if not path.exists():
         rep.err("파일이 없음")
@@ -181,7 +182,8 @@ def validate_draft(path: Path, batch: dict, cfg: dict, limits: dict, category: s
             rep.err(f"사이트 글과 유사도 {sim:.2f} > {cfg['naver']['max_similarity_to_post']}")
 
     urls = {norm_url(i["link"]) for i in batch["items"]}
-    check_links(rep, raw, sources_part, urls, cfg.get("allowed_extra_domains", []), limits.get("min_sources", 2))
+    extra = cfg.get("allowed_extra_domains", []) + (cfg.get("info_extra_domains", []) if kind == "info" else [])
+    check_links(rep, raw, sources_part, urls, extra, limits.get("min_sources", 2))
     check_copy(rep, body, batch["items"], cfg["max_copy_chars"])
     check_banned(rep, raw, cfg.get("banned_phrases", []))
     return rep
@@ -262,7 +264,7 @@ def main() -> int:
         path_s, category, kind = spec.split("|")
         path = Path(path_s)
         limits = dcfg.get(kind) or {"min_chars": cfg["naver"]["min_chars"], "max_chars": cfg["naver"]["max_chars"]}
-        rep = validate_draft(path, batch, cfg, limits, category, post_main)
+        rep = validate_draft(path, batch, cfg, limits, category, post_main, kind)
         raw = path.read_text(encoding="utf-8") if path.exists() else ""
         vis = validate_visuals(path.with_suffix(".visuals.json"), raw)
         rep.errors += [f"[시각자료] {e}" for e in vis.errors]
