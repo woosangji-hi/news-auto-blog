@@ -284,6 +284,17 @@ def mock_script(data: dict) -> dict:
             "event_labels": labels, "source_ids": []}
 
 
+FLAT_RE = re.compile(r"(?<![\d.])[+-]?0\.0+\s*%\s*(?:(?:로|으로)\s*)?(?=보합)")
+
+
+def tidy_flat(script: dict) -> None:
+    """'0.0% 보합' → '보합'. 반올림해서 0.0% 인 움직임은 숫자 없이 보합이라고만 말한다 (대본·자막·음성 공통)."""
+    for s in script.get("scenes", []):
+        for k in ("narration", "headline"):
+            if isinstance(s.get(k), str):
+                s[k] = FLAT_RE.sub("", s[k])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -311,6 +322,7 @@ def main() -> int:
                           + "\n- ".join(errs)}]
             script, usage, _ = call_claude(system, messages, cfg)
             usages.append(usage)
+    tidy_flat(script)
     errs = validate(script, data, cfg)
     script["validation_errors"] = errs
     script["usage"] = usages
