@@ -32,9 +32,10 @@ VISUALS = ["headline", "board", "bars", "schedule", "outro"]   # schedule = 이�
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["title", "cover_text", "description", "hashtags", "scenes", "event_labels", "source_ids"],
+    "required": ["title", "hook_key", "cover_text", "description", "hashtags", "scenes", "event_labels", "source_ids"],
     "properties": {
         "title": {"type": "string"},
+        "hook_key": {"type": "string"},   # 첫 화면에 크게 띄울 주인공 [시세] key ("" = 없음)
         "cover_text": {"type": "string"},
         "description": {"type": "string"},
         "hashtags": {"type": "array", "items": {"type": "string"}},
@@ -165,6 +166,18 @@ def validate(script: dict, data: dict, cfg: dict) -> list[str]:
                 errs.append(f"장면{i}: 없는 시세 key {bad}")
         if s["visual"] in ("board", "bars", "schedule") and not s["keys"]:
             errs.append(f"장면{i}: {s['visual']} 장면인데 keys 가 비어 있음")
+    # 도입부·제목: 주인공(hook_key)이 첫 문장과 같아야 하고, 제목은 날짜로 시작하지 않는다
+    hk = script.get("hook_key") or ""
+    if hk:
+        q = next((x for x in data["quotes"] if x["key"] == hk), None)
+        if q is None:
+            errs.append(f"hook_key '{hk}' 가 [시세]에 없음")
+        elif script["scenes"] and q["name"] not in script["scenes"][0]["narration"][:30]:
+            errs.append(f"첫 장면은 주인공 '{q['name']}' 이름으로 바로 시작해야 함")
+        elif q["name"] not in script["title"][:20]:
+            errs.append(f"제목 맨 앞에 주인공 '{q['name']}' 과 등락률을 넣어야 함")
+    if re.match(r"\s*\[?\d{1,2}/\d{1,2}", script["title"]):
+        errs.append("제목을 날짜로 시작하지 말 것 (날짜는 맨 끝 ' | 회차 날짜' 에)")
     for p in cfg.get("banned_phrases", []):
         if p in narr or p in script["title"]:
             errs.append(f"금지 표현: '{p}'")
@@ -279,7 +292,7 @@ def mock_script(data: dict) -> dict:
             sched.append({"narration": "주요 기업 실적 발표 일정도 확인해 두세요.",
                           "visual": "schedule", "keys": [e["key"] for e in earn], "headline": "주요 실적 발표"})
         scenes = scenes[:2] + sched + scenes[-1:]
-    return {"title": f"[테스트] {data['title']} {top['name']} {pct(top)}", "cover_text": f"{top['name']} {pct(top)}",
+    return {"title": f"[테스트] {top['name']} {pct(top)} | {data['title']}", "hook_key": top["key"], "cover_text": "테스트 대본",
             "description": "테스트용 대본입니다.", "hashtags": ["증시", "주식", "경제"], "scenes": scenes,
             "event_labels": labels, "source_ids": []}
 
@@ -323,6 +336,10 @@ def main() -> int:
             script, usage, _ = call_claude(system, messages, cfg)
             usages.append(usage)
     tidy_flat(script)
+    # 해시태그: 대본이 고른 것(종목·이유) 앞에, 회차별 기본 태그를 붙인다 (중복 제거, 최대 10개)
+    base = slot_cfg.get("hashtags", []) + cfg.get("base_hashtags", [])
+    tags = [t.lstrip("#").replace(" ", "") for t in script.get("hashtags", []) + base]
+    script["hashtags"] = list(dict.fromkeys(t for t in tags if t))[:10]
     errs = validate(script, data, cfg)
     script["validation_errors"] = errs
     script["usage"] = usages

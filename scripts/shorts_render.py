@@ -200,6 +200,29 @@ def draw_headline(d, text: str, big: bool = True) -> None:
     d.rounded_rectangle([W // 2 - 90, y + 30, W // 2 + 90, y + 42], radius=6, fill=ACCENT)
 
 
+def draw_hero(d, q: dict, tagline: str) -> None:
+    """첫 화면: 주인공 이름 + 아주 큰 등락률(색·화살표) + 이유 한 줄. 첫 1초에 숫자가 눈에 들어오게."""
+    c = color_of(q["change_pct"])
+    fn = font(92)
+    while fn.size > 60 and text_w(d, q["name"], fn) > W - 160:
+        fn = font(fn.size - 4)
+    center_text(d, 470, q["name"], fn, WHITE)
+    txt = q["change_text"].lstrip("+-")
+    if txt.endswith("%"):  # 말하는 숫자와 같게 소수 첫째 자리로 (1.06% → 1.1%)
+        from decimal import ROUND_HALF_UP, Decimal
+        txt = f"{Decimal(f'{abs(q['change_pct']):.2f}').quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}%"
+    big = f"{arrow(q['change_pct'])}{txt}"
+    fb = font(250)
+    while fb.size > 140 and text_w(d, big, fb) > W - 100:
+        fb = font(fb.size - 10)
+    center_text(d, 600, big, fb, c)
+    y = 600 + fb.size + 70
+    d.rounded_rectangle([W // 2 - 90, y, W // 2 + 90, y + 12], radius=6, fill=ACCENT)
+    ft = font(80)
+    for i, ln in enumerate(wrap(d, tagline, ft, W - 160)[:2]):
+        center_text(d, y + 60 + i * (ft.size + 24), ln, ft, ACCENT)
+
+
 def draw_outro(d, text: str, disclaimer: str) -> None:
     draw_headline(d, text, big=False)
     bx, by = W // 2, 1060
@@ -292,6 +315,8 @@ def main() -> int:
                 draw_bars(d, qs, s["headline"])
             elif s["visual"] == "outro":
                 draw_outro(d, s["headline"], cfg.get("disclaimer", ""))
+            elif i == 1 and script.get("hook_key") in qmap:
+                draw_hero(d, qmap[script["hook_key"]], script.get("cover_text") or s["headline"])
             else:
                 draw_headline(d, script["cover_text"] if i == 1 else s["headline"])
             draw_subtitle(d, sub)
