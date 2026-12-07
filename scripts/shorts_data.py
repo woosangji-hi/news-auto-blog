@@ -342,7 +342,8 @@ def main() -> int:
     events = collect_events(slot["events"], now) if slot.get("events") else []
     ok = len([q for q in quotes if q["group"] == "index"]) >= 2 and (bool(events) or not slot.get("events"))
     out = {"slot": args.slot, "title": slot["title"], "fetched_at": now.isoformat(), "ok": ok,
-           "quote_source": "Yahoo Finance" + (" · 일정: Forex Factory, Nasdaq" if events else ""),
+           "quote_source": "Yahoo Finance" + (" · 일정: Forex Factory, Nasdaq" if events else "")
+                           + (", 한국은행·한국거래소" if any(e["kind"] == "kr" for e in events) else ""),
            "change_basis": "지난주 대비(5거래일)" if slot.get("data_mode") == "weekly" else "전일 대비",
            "quotes": quotes, "headlines": heads, "events": events}
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
