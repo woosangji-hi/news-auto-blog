@@ -80,18 +80,20 @@ def parse_draft(text: str) -> dict:
 
 # ── 이미지 생성 ────────────────────────────────────────────
 def wrap_ko(text: str, font, max_w: int, draw) -> list[str]:
+    """띄어쓰기 단위로 줄바꿈 (한 글자만 다음 줄로 떨어지는 일이 없게). 한 단어가 너무 길 때만 글자 단위로 자른다."""
     lines, cur = [], ""
-    for ch in text:
-        if draw.textlength(cur + ch, font=font) > max_w and cur:
-            # 단어 중간에서 자르지 않도록 마지막 공백에서 끊기
-            cut = cur.rfind(" ")
-            if cut > len(cur) * 0.5:
-                lines.append(cur[:cut])
-                cur = cur[cut + 1:] + ch
-            else:
+    for word in text.split():
+        trial = f"{cur} {word}".strip()
+        if draw.textlength(trial, font=font) <= max_w:
+            cur = trial
+            continue
+        if cur:
+            lines.append(cur)
+        cur = ""
+        for ch in word:  # 아주 긴 단어
+            if draw.textlength(cur + ch, font=font) > max_w and cur:
                 lines.append(cur)
-                cur = ch
-        else:
+                cur = ""
             cur += ch
     if cur:
         lines.append(cur)
@@ -123,6 +125,31 @@ def make_cover(out: Path, headline: str, sub: str, label: str, brand: str):
         d.text((90, y), line, font=f_sub, fill="#C9D3E3")
         y += 60
     d.text((90, H - 120), brand, font=f_brand, fill="#C9D3E3")
+    img.save(out, optimize=True)
+
+
+def make_outro(out: Path, platform: str, brand: str, tagline: str):
+    """글 맨 끝 배너 (1080x360): 브랜드 · 발행 시간 · 이웃추가/구독 유도. 유튜브 채널과 같은 남색·노랑 계열."""
+    W, H = 1080, 360
+    img = Image.new("RGB", (W, H), "#0F1A33")
+    d = ImageDraw.Draw(img)
+    for y in range(H):  # 위→아래 살짝 밝아지는 남색
+        t = y / H
+        d.line([(0, y), (W, y)], fill=(int(15 + 6 * t), int(26 + 10 * t), int(51 + 18 * t)))
+    bold, reg = font_path("bold"), font_path("regular")
+    x = 70  # 왼쪽 캔들 장식 (유튜브 「오늘의 시황」과 같은 모양)
+    for i, (h, up) in enumerate([(40, 1), (24, 0), (64, 1), (30, 0), (84, 1)]):
+        c = "#FF5A5A" if up else "#4C8DFF"
+        cx = x + i * 34
+        d.line([(cx + 9, 210 - h - 14), (cx + 9, 218)], fill=c, width=3)
+        d.rectangle((cx, 210 - h, cx + 18, 210), fill=c)
+    d.text((270, 70), brand, font=ImageFont.truetype(bold, 64), fill="#FFFFFF")
+    d.text((272, 160), tagline, font=ImageFont.truetype(reg, 30), fill="#C9D3E3")
+    cta = "이웃추가하고 매일 받아보세요" if platform == "naver" else "구독하고 매일 받아보세요"
+    f_cta = ImageFont.truetype(bold, 34)
+    cw = d.textlength(cta, font=f_cta)
+    d.rounded_rectangle((270, 236, 270 + cw + 56, 236 + 70), radius=35, fill="#F5C542")
+    d.text((298, 250), cta, font=f_cta, fill="#0F1A33")
     img.save(out, optimize=True)
 
 
@@ -221,13 +248,20 @@ TD = "border:1px solid #CBD5E1;padding:8px 12px;text-align:center;"
 
 
 def html_table(spec: dict, ph: str = "") -> str:
-    head = "".join(f'<th style="{TH}">{html.escape(str(h))}</th>' for h in spec["headers"])
-    body = "".join("<tr>" + "".join(f'<td style="{TD}">{html.escape(str(c))}</td>' for c in r) + "</tr>"
-                   for r in spec["rows"])
+    # 티스토리·네이버 에디터는 붙여넣을 때 CSS(style)를 상당 부분 지운다(실측: th 배경·td 여백 사라짐).
+    # 그래서 HTML 속성(bgcolor·cellpadding·border)과 <b>·<font> 도 함께 넣어, CSS가 지워져도 머리글·줄무늬가 남게 한다.
+    head = "".join(f'<th style="{TH}" bgcolor="#13294B"><font color="#ffffff"><b>{html.escape(str(h))}</b></font></th>'
+                   for h in spec["headers"])
+    rows = []
+    for i, r in enumerate(spec["rows"]):
+        bg = ' bgcolor="#F5F7FA"' if i % 2 else ""
+        rows.append(f"<tr{bg}>" + "".join(f'<td style="{TD}"{bg} align="center">{html.escape(str(c))}</td>' for c in r)
+                    + "</tr>")
     note = f'<p style="font-size:13px;color:#6B7280;margin:6px 0 20px;">{html.escape(spec.get("note", ""))}</p>'
-    return (f'<p style="{P_STYLE}"><b>{html.escape(spec["title"])}</b></p>'
-            f'<table data-ph="{html.escape(ph)}" style="border-collapse:collapse;width:100%;margin:0 0 4px;"><thead><tr>{head}</tr></thead>'
-            f"<tbody>{body}</tbody></table>{note}")
+    return (f'<p style="{P_STYLE}"><b>📊 {html.escape(spec["title"])}</b></p>'
+            f'<table data-ph="{html.escape(ph)}" border="1" cellpadding="8" cellspacing="0" width="100%" '
+            f'style="border-collapse:collapse;width:100%;margin:0 0 4px;"><thead><tr>{head}</tr></thead>'
+            f"<tbody>{''.join(rows)}</tbody></table>{note}")
 
 
 def img_tag(src: str, alt: str, ph: str = "") -> str:
@@ -235,23 +269,59 @@ def img_tag(src: str, alt: str, ph: str = "") -> str:
             f'data-ph="{html.escape(ph or alt)}" style="max-width:100%;"></p>')
 
 
+def inline(text: str) -> str:
+    """**굵게** → <b>, 나머지는 그대로 escape"""
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(text))
+
+
+QUOTE_STYLE = ("margin:0 0 22px;padding:14px 18px;border-left:4px solid #E8A33D;background:#FFF8EC;"
+               "font-size:16px;line-height:1.8;")
+
+
 def body_html(body: str, assets: dict) -> tuple[str, set]:
     used, out = set(), []
     for para in re.split(r"\n\s*\n", body.strip()):
         line = para.strip()
+        lines = [x.strip() for x in line.splitlines() if x.strip()]
         m = re.fullmatch(r"\[(대표이미지|표\d+|그래프\d+)\]", line)
         if m and m.group(1) in assets:
             used.add(m.group(1))
             out.append(assets[m.group(1)])
         elif line.startswith("▶"):
-            out.append(f'<p style="{H_STYLE}">{html.escape(line)}</p>')
+            out.append(f'<p style="{H_STYLE}"><b>{inline(line)}</b></p>')
         elif re.match(r"#{2,3} ", line):  # ## 소제목 / ### 작은 소제목 → h2/h3 (티스토리 검색용)
             lv = 2 if line.startswith("## ") else 3
             size = "21px" if lv == 2 else "18px"
-            out.append(f'<h{lv} style="{H_STYLE}font-size:{size};">{html.escape(line.lstrip("#").strip())}</h{lv}>')
+            out.append(f'<h{lv} style="{H_STYLE}font-size:{size};">{inline(line.lstrip("#").strip())}</h{lv}>')
+        elif lines and all(x.startswith(">") for x in lines):  # > 요약 상자 (에디터에서 인용구로 붙음)
+            inner = "<br>".join(inline(x.lstrip(">").strip()) for x in lines)
+            out.append(f'<blockquote style="{QUOTE_STYLE}">{inner}</blockquote>')
+        elif lines and all(re.match(r"[-•] ", x) for x in lines):  # - 목록
+            items = "".join(f'<li style="margin:0 0 6px;">{inline(x[2:].strip())}</li>' for x in lines)
+            out.append(f'<ul style="{P_STYLE}padding-left:22px;">{items}</ul>')
         elif line:
-            out.append(f'<p style="{P_STYLE}">' + "<br>".join(html.escape(x) for x in line.splitlines()) + "</p>")
+            out.append(f'<p style="{P_STYLE}">' + "<br>".join(inline(x) for x in line.splitlines()) + "</p>")
     return "\n".join(out), used
+
+
+def sources_html(sources: str) -> str:
+    """[출처] 를 본문 끝 '출처' 단락으로 (한 번 복사로 같이 붙게). 'URL' 은 링크로."""
+    items = []
+    for raw in sources.splitlines():
+        s = raw.strip().lstrip("-•").strip()
+        if not s:
+            continue
+        m = re.search(r"https?://\S+", s)
+        if m:
+            label = s[:m.start()].rstrip(" ,·:") or m.group(0)
+            items.append(f'<li style="margin:0 0 4px;">{html.escape(label)} — '
+                         f'<a href="{html.escape(m.group(0))}">{html.escape(m.group(0))}</a></li>')
+        else:
+            items.append(f'<li style="margin:0 0 4px;">{html.escape(s)}</li>')
+    if not items:
+        return ""
+    return (f'<p style="{H_STYLE}font-size:16px;"><b>출처</b></p>'
+            f'<ul style="font-size:13px;line-height:1.7;color:#6B7280;padding-left:20px;margin:0 0 20px;">{"".join(items)}</ul>')
 
 
 PAGE = """<!doctype html>
@@ -272,6 +342,8 @@ button,.btn{appearance:none;border:0;border-radius:8px;background:var(--navy);co
 button.ghost,.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy)}
 .done{background:var(--ok)!important;color:#fff!important}
 .steps{margin:0;padding-left:20px;color:var(--muted);font-size:13px}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg);padding:10px 0;margin:0 0 6px}
+.bar button{flex:1 1 auto;padding:12px 10px;font-size:15px}.bar .main{flex:2 1 220px;background:#E8A33D;color:#13294B}
 #post{background:#fff;border:1px dashed #94A3B8;border-radius:8px;padding:18px;margin-top:10px}
 .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .imgs figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}
@@ -281,13 +353,15 @@ pre{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
 <h1>__TITLE__</h1>
 <p class="sub">__STAMP__ 발행 키트 · 이 페이지는 검색에 노출되지 않습니다.</p>
 
+<div class="bar">
+<button data-copy-text="t">① 제목</button>
+<button id="copyAll" class="main">② 본문 한 번에 (그림·표·출처)</button>
+<button data-copy-text="tags">③ 태그</button>
+</div>
 <div class="card"><ol class="steps">
-<li>블로그 글쓰기 화면을 엽니다 (네이버 앱/PC, 티스토리 등).</li>
-<li><b>제목 복사</b> → 제목 칸에 붙여넣기.</li>
-<li><b>본문 전체 복사</b> → 본문에 붙여넣기. 그림·표가 같이 들어갑니다.</li>
-<li>그림이 빠졌다면 아래 <b>이미지</b>에서 [복사] 후 그 자리에 붙여넣거나 [저장] 후 사진 첨부.</li>
-<li>발행 설정에서 <b>카테고리</b>를 아래 표시된 메뉴로 고릅니다.</li>
-<li>첫 문단에 내 생각 한두 줄을 더하고, <b>태그 복사</b> → 태그 칸에 붙여넣고 발행.</li>
+<li>글쓰기 화면에서 <b>① 제목</b> → 제목 칸, <b>② 본문 한 번에</b> → 본문 칸, <b>③ 태그</b> → 태그 칸에 붙여넣기.</li>
+<li>카테고리를 <b>__CATEGORY__</b> 로 고르고, 첫 문단에 내 생각 한두 줄을 더한 뒤 발행.</li>
+<li>그림이 빠졌다면(주로 휴대폰 앱) 아래 <b>이미지</b>에서 [저장] 후 그 자리에 사진 첨부.</li>
 </ol></div>
 
 <div class="card"><p class="k">제목</p><div class="row"><span class="v" id="t">__TITLE__</span>
@@ -299,7 +373,7 @@ pre{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
 <button class="ghost" data-copy-text="tags">태그 복사</button></div></div>
 
 <div class="card"><div class="row" style="justify-content:space-between"><p class="k" style="margin:0">본문 (그림·표 포함)</p>
-<div class="row"><button id="copyPost">본문 전체 복사</button>
+<div class="row"><button id="copyPost">본문 한 번에 복사</button>
 <button class="ghost" id="copyPlain">글자만 복사 (휴대폰)</button></div></div>
 <p class="sub" style="margin:8px 0 0">휴대폰 블로그 앱에서는 그림이 같이 붙지 않을 수 있어요. 그때는 [글자만 복사] 후 아래 이미지를 저장해 [그래프1]·[표1] 자리에 첨부하세요.</p>
 <div id="post">__BODY__</div></div>
@@ -316,10 +390,21 @@ document.querySelectorAll('[data-copy-text]').forEach(b=>b.addEventListener('cli
   const el=document.getElementById(b.dataset.copyText);
   try{await navigator.clipboard.writeText(el.innerText.trim());flash(b,'복사됨')}catch(e){selectNode(el);document.execCommand('copy');flash(b,'복사됨')}
 }));
-document.getElementById('copyPost').addEventListener('click',e=>{
-  // 선택 후 복사: 브라우저가 서식·표·이미지 주소를 함께 클립보드에 넣는다
-  selectNode(document.getElementById('post'));document.execCommand('copy');getSelection().removeAllRanges();flash(e.target,'복사됨 · 붙여넣기 하세요')
-});
+// 본문 한 번에 복사: 그림 주소를 전체 주소로 바꾼 HTML + 글자판을 함께 클립보드에 넣는다
+// (블로그 에디터가 붙여넣을 때 그림을 자기 서버로 가져가게 하려면 전체 주소가 필요)
+async function copyAll(btn){
+  const clone=document.getElementById('post').cloneNode(true);
+  clone.querySelectorAll('img').forEach(i=>{i.setAttribute('src',new URL(i.getAttribute('src'),location.href).href)});
+  const htmlStr=clone.innerHTML;
+  const txt=[...clone.childNodes].map(n=>(n.textContent||'').trim()).filter(Boolean).join('\\n\\n');
+  try{
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([htmlStr],{type:'text/html'}),
+      'text/plain':new Blob([txt],{type:'text/plain'})})]);
+  }catch(err){selectNode(document.getElementById('post'));document.execCommand('copy');getSelection().removeAllRanges()}
+  flash(btn,'복사됨 · 본문에 붙여넣기')
+}
+document.getElementById('copyPost').addEventListener('click',e=>copyAll(e.target));
+document.getElementById('copyAll').addEventListener('click',e=>copyAll(e.target));
 document.getElementById('copyPlain').addEventListener('click',async e=>{
   // 그림 자리는 [그래프1] 같은 표시로 남겨 휴대폰에서 사진을 넣을 위치를 알 수 있게 한다
   const clone=document.getElementById('post').cloneNode(true);
@@ -339,8 +424,9 @@ document.querySelectorAll('[data-copy-img]').forEach(b=>b.addEventListener('clic
 
 def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> Path:
     setup_matplotlib()
-    cfg = load_yaml(ROOT / "site" / "_config.yml")
-    brand = cfg.get("title", "")
+    bcfg = load_yaml(ROOT / "config" / "settings.yaml").get("brand", {})
+    brand = bcfg.get("name") or load_yaml(ROOT / "site" / "_config.yml").get("title", "")
+    platform = "tistory" if naver_path.stem.endswith("tistory") else "naver"
     draft = parse_draft(naver_path.read_text(encoding="utf-8"))
     visuals_path = visuals_path or naver_path.with_suffix(".visuals.json")
     vis = json.loads(visuals_path.read_text(encoding="utf-8")) if visuals_path.exists() else {}
@@ -376,6 +462,14 @@ def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> 
     for key, frag in assets.items():  # 본문에 자리표시가 없던 그래프·표는 맨 끝에 붙임
         if key not in used and key != "대표이미지":
             body += "\n" + frag
+    # 본문 끝: 출처 + 이웃추가/구독 배너 → [본문 한 번에 복사] 한 번으로 모두 붙게
+    body += "\n" + sources_html(draft["sources"])
+    make_outro(out_dir / "outro.png", platform, brand, bcfg.get("tagline", ""))
+    images.append(("outro.png", "글 끝 배너"))
+    body += "\n" + img_tag("outro.png", f"{brand} 구독 안내", "글끝배너")
+    if bcfg.get("youtube"):
+        body += (f'\n<p style="{P_STYLE}text-align:center;font-size:14px;color:#6B7280;">'
+                 f'1분 시황 쇼츠 ▶ <a href="{html.escape(bcfg["youtube"])}">유튜브 「오늘의 시황」</a></p>')
 
     imgs_html = "".join(
         f'<figure><img src="{fn}" alt="{html.escape(cap)}"><figcaption>{html.escape(cap)}</figcaption>'

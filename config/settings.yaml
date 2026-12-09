@@ -4,6 +4,11 @@
 # timer.yml 이 각 회차를 send_at 35분 전에 실행시키고, 글·그림·배포를 끝낸 뒤 텔레그램 알림만 send_at 시각에 보냅니다.
 # 실행 시각(시)이 hours 범위에 들면 그 회차로 처리합니다. 편수를 늘리려면 outputs 에 줄을 추가하세요.
 # skip_weekdays: 쉬는 요일 (0=월 … 6=일)
+# 블로그 이름·안내 (대표 이미지 하단, 글 끝 배너에 들어감)
+brand:
+  name: 이코노미라이프
+  tagline: "매일 08:10 미국증시 · 12:10 돈 정보 · 18:10 생활 정보"
+  youtube: https://www.youtube.com/@오늘의시황-i7n
 site_post: false            # true 로 바꾸면 자체 사이트(GitHub Pages)에도 별도 글을 자동 발행
 slots:
   brief:                    # 08:10 오늘의 브리핑 (간밤 미국 증시, 월요일엔 이번 주 주요 일정 추가)
