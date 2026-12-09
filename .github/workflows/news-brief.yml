@@ -119,6 +119,19 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # 회차가 실패하면 조용히 넘어가지 않고 텔레그램으로 바로 알린다
+      - name: Alert on failure
+        if: failure() && inputs.dry_run != true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SLOT: ${{ inputs.slot }}
+        run: |
+          curl -s -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=⚠️ [$SLOT 회차] $(date '+%m/%d %H:%M') 글 만들기에 실패해서 이번 회차는 안 갑니다. 기록: $RUN_URL"
+
   # GITHUB_TOKEN으로 한 push는 다른 워크플로를 깨우지 않으므로 여기서 바로 배포
   deploy:
     needs: generate

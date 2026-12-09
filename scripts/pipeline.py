@@ -46,6 +46,8 @@ _INFO_COMMON = (
     "- 한도·세율·금리·조건·신청 기간 같은 숫자와 사실은 기사 또는 WebFetch로 연 **공식 페이지**(정부·공공기관 .go.kr/.or.kr,\n"
     "  한국거래소 krx.co.kr 등)에서 확인한 것만 쓴다. 확인 못 한 숫자는 빼고 \"확인처\"를 안내한다. WebFetch는 최대 5건.\n"
     "- 출처 링크는 기사 목록의 link 또는 실제로 연 공식 페이지 주소만.\n"
+    "- **핵심 내용이 PDF·첨부파일에만 있거나 페이지가 막혀서 확인이 안 되면 그 주제는 바로 버리고**, 기사나 웹페이지로\n"
+    "  확인되는 다른 주제로 바꾼다. 어떤 경우에도 질문하거나 파일 없이 끝내지 않고, 확인된 사실로 두 초안을 반드시 쓴다.\n"
 )
 TOPIC_RULES["info_money"] = _INFO_COMMON + (
     "- 주제 범위(돈·금융): ETF·ISA·연금저축·IRP, 예적금·파킹통장 고르는 법, 대출 금리·DSR, 청약, 연말정산·종합소득세,\n"
@@ -262,8 +264,11 @@ def main() -> int:
             f"CLAUDE.md 규칙과 `{prompt_file.relative_to(ROOT).as_posix()}` 지시를 따라 {targets} "
             "(와 같은 이름의 .visuals.json)를 고친다.\n"
             f"자료: `{batch.relative_to(ROOT).as_posix()}`\n"
-            "아래 오류(✗)를 모두 해결하고, 고친 부분 외의 내용은 유지한다. 다른 파일은 건드리지 않는다.\n\n"
-            f"```\n{report.strip()}\n```\n", encoding="utf-8")
+            "아래 오류(✗)를 모두 해결하고, 고친 부분 외의 내용은 유지한다. 다른 파일은 건드리지 않는다.\n"
+            + ("\n**'파일이 없음' 오류가 있다 = 지난번에 초안을 쓰지 못했다.** 같은 주제를 다시 붙잡지 말고, 기사나 웹페이지(PDF 아님)로\n"
+               "사실을 확인할 수 있는 **다른 주제를 골라 처음부터** 지정된 파일을 모두 쓴다. 질문하거나 파일 없이 끝내면 안 된다.\n"
+               if "파일이 없음" in report else "")
+            + f"\n```\n{report.strip()}\n```\n", encoding="utf-8")
         if call_claude(fix_file, f"fix{i + 1}") != 0:
             break
         rc, report, failed = validate()
@@ -277,6 +282,7 @@ def main() -> int:
                 shutil.move(str(p), rej / p.name)
     passed = [d for d in drafts if d[0] not in failed]
     if failed:
+        rej.mkdir(parents=True, exist_ok=True)  # 초안 파일이 아예 없을 때도 기록은 남김
         shutil.copy(batch, rej / "batch.json")
         print(f"검증 실패 {len(failed)}건 → {rej.relative_to(ROOT)} 에 보관")
     if not passed and not (post_rel and post_rel not in failed):
