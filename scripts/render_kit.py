@@ -128,28 +128,70 @@ def make_cover(out: Path, headline: str, sub: str, label: str, brand: str):
     img.save(out, optimize=True)
 
 
-def make_outro(out: Path, platform: str, brand: str, tagline: str):
-    """글 맨 끝 배너 (1080x360): 브랜드 · 발행 시간 · 이웃추가/구독 유도. 유튜브 채널과 같은 남색·노랑 계열."""
-    W, H = 1080, 360
-    img = Image.new("RGB", (W, H), "#0F1A33")
+# ── 블로그 브랜드 그림 (세 주제: 오늘의 브리핑 · 경제 · 일상) ─────────────
+BR_BG, BR_INK, BR_SUB = "#F7F4EE", "#13294B", "#5B6472"
+TOPICS = [  # (아이콘, 색, 시간, 이름)
+    ("brief", "#1F4E8C", "08:10", "오늘의 브리핑"),
+    ("money", "#2F9E7A", "12:10", "경제·돈 정보"),
+    ("life", "#E8833A", "18:10", "생활·일상 정보"),
+]
+
+
+def draw_icon(d, kind: str, x: int, y: int, s: int, color: str):
+    """s×s 둥근 사각형 안에 흰색 그림: brief=오르는 선그래프, money=동전(₩), life=집"""
+    d.rounded_rectangle((x, y, x + s, y + s), radius=int(s * 0.24), fill=color)
+    w, u = "#FFFFFF", s / 100
+    lw = max(2, int(7 * u))
+    if kind == "brief":
+        pts = [(x + 20 * u, y + 70 * u), (x + 40 * u, y + 52 * u), (x + 55 * u, y + 62 * u), (x + 80 * u, y + 32 * u)]
+        d.line(pts, fill=w, width=lw, joint="curve")
+        d.polygon([(x + 84 * u, y + 26 * u), (x + 68 * u, y + 30 * u), (x + 82 * u, y + 43 * u)], fill=w)
+        d.line([(x + 18 * u, y + 80 * u), (x + 84 * u, y + 80 * u)], fill=w, width=max(1, lw // 2))
+    elif kind == "money":
+        d.ellipse((x + 20 * u, y + 20 * u, x + 80 * u, y + 80 * u), outline=w, width=lw)
+        f = ImageFont.truetype(font_path("bold"), int(40 * u))
+        d.text((x + 50 * u, y + 51 * u), "₩", font=f, fill=w, anchor="mm")
+    else:
+        d.polygon([(x + 50 * u, y + 18 * u), (x + 16 * u, y + 50 * u), (x + 84 * u, y + 50 * u)], fill=w)
+        d.rectangle((x + 26 * u, y + 48 * u, x + 74 * u, y + 82 * u), fill=w)
+        d.rectangle((x + 44 * u, y + 60 * u, x + 56 * u, y + 82 * u), fill=color)
+
+
+def brand_canvas(W: int, H: int):
+    img = Image.new("RGB", (W, H), BR_BG)
     d = ImageDraw.Draw(img)
-    for y in range(H):  # 위→아래 살짝 밝아지는 남색
-        t = y / H
-        d.line([(0, y), (W, y)], fill=(int(15 + 6 * t), int(26 + 10 * t), int(51 + 18 * t)))
-    bold, reg = font_path("bold"), font_path("regular")
-    x = 70  # 왼쪽 캔들 장식 (유튜브 「오늘의 시황」과 같은 모양)
-    for i, (h, up) in enumerate([(40, 1), (24, 0), (64, 1), (30, 0), (84, 1)]):
-        c = "#FF5A5A" if up else "#4C8DFF"
-        cx = x + i * 34
-        d.line([(cx + 9, 210 - h - 14), (cx + 9, 218)], fill=c, width=3)
-        d.rectangle((cx, 210 - h, cx + 18, 210), fill=c)
-    d.text((270, 70), brand, font=ImageFont.truetype(bold, 64), fill="#FFFFFF")
-    d.text((272, 160), tagline, font=ImageFont.truetype(reg, 30), fill="#C9D3E3")
-    cta = "이웃추가하고 매일 받아보세요" if platform == "naver" else "구독하고 매일 받아보세요"
-    f_cta = ImageFont.truetype(bold, 34)
+    d.rectangle((0, H - max(6, H // 60), W, H), fill=BR_INK)  # 아래 남색 띠
+    return img, d
+
+
+def topic_row(d, x: int, y: int, s: int, gap: int, fsize: int, show_time=True):
+    """아이콘 3개 + 시간·주제 글자를 가로로. 끝 x 좌표를 돌려줌"""
+    fb, fr = ImageFont.truetype(font_path("bold"), fsize), ImageFont.truetype(font_path("regular"), int(fsize * 0.85))
+    for kind, color, t, name in TOPICS:
+        draw_icon(d, kind, x, y, s, color)
+        tx = x + s + int(s * 0.22)
+        if show_time:
+            d.text((tx, y + s * 0.08), t, font=fr, fill=color)
+            d.text((tx, y + s * 0.50), name, font=fb, fill=BR_INK)
+            x = int(tx + max(d.textlength(name, font=fb), d.textlength(t, font=fr)) + gap)
+        else:
+            d.text((tx, y + s / 2), name, font=fb, fill=BR_INK, anchor="lm")
+            x = int(tx + d.textlength(name, font=fb) + gap)
+    return x
+
+
+def make_outro(out: Path, platform: str, brand: str, tagline: str):
+    """글 맨 끝 배너 (1080x360): 블로그 이름 · 세 주제와 시간 · 이웃추가/구독 유도"""
+    W, H = 1080, 360
+    img, d = brand_canvas(W, H)
+    d.text((60, 40), brand, font=ImageFont.truetype(font_path("bold"), 56), fill=BR_INK)
+    cta = "이웃추가하고 매일 받아보기" if platform == "naver" else "구독하고 매일 받아보기"
+    f_cta = ImageFont.truetype(font_path("bold"), 28)
     cw = d.textlength(cta, font=f_cta)
-    d.rounded_rectangle((270, 236, 270 + cw + 56, 236 + 70), radius=35, fill="#F5C542")
-    d.text((298, 250), cta, font=f_cta, fill="#0F1A33")
+    d.rounded_rectangle((W - 60 - cw - 48, 46, W - 60, 46 + 60), radius=30, fill=BR_INK)
+    d.text((W - 60 - cw - 24, 76), cta, font=f_cta, fill="#FFFFFF", anchor="lm")
+    topic_row(d, 60, 165, 100, 40, 28)
+    d.text((60, 300), "매일 같은 시간, 확인된 숫자로 정리합니다", font=ImageFont.truetype(font_path("regular"), 24), fill=BR_SUB)
     img.save(out, optimize=True)
 
 
@@ -247,7 +289,7 @@ TH = "border:1px solid #CBD5E1;background:#13294B;color:#fff;padding:8px 12px;fo
 TD = "border:1px solid #CBD5E1;padding:8px 12px;text-align:center;"
 
 
-def html_table(spec: dict, ph: str = "") -> str:
+def html_table(spec: dict, ph: str = "", img: str = "") -> str:
     # 티스토리·네이버 에디터는 붙여넣을 때 CSS(style)를 상당 부분 지운다(실측: th 배경·td 여백 사라짐).
     # 그래서 HTML 속성(bgcolor·cellpadding·border)과 <b>·<font> 도 함께 넣어, CSS가 지워져도 머리글·줄무늬가 남게 한다.
     head = "".join(f'<th style="{TH}" bgcolor="#13294B"><font color="#ffffff"><b>{html.escape(str(h))}</b></font></th>'
@@ -259,7 +301,7 @@ def html_table(spec: dict, ph: str = "") -> str:
                     + "</tr>")
     note = f'<p style="font-size:13px;color:#6B7280;margin:6px 0 20px;">{html.escape(spec.get("note", ""))}</p>'
     return (f'<p style="{P_STYLE}"><b>📊 {html.escape(spec["title"])}</b></p>'
-            f'<table data-ph="{html.escape(ph)}" border="1" cellpadding="8" cellspacing="0" width="100%" '
+            f'<table data-ph="{html.escape(ph)}" data-img="{html.escape(img)}" border="1" cellpadding="8" cellspacing="0" width="100%" '
             f'style="border-collapse:collapse;width:100%;margin:0 0 4px;"><thead><tr>{head}</tr></thead>'
             f"<tbody>{''.join(rows)}</tbody></table>{note}")
 
@@ -343,7 +385,7 @@ button.ghost,.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(-
 .done{background:var(--ok)!important;color:#fff!important}
 .steps{margin:0;padding-left:20px;color:var(--muted);font-size:13px}
 .bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg);padding:10px 0;margin:0 0 6px}
-.bar button{flex:1 1 auto;padding:12px 10px;font-size:15px}.bar .main{flex:2 1 220px;background:#E8A33D;color:#13294B}
+.bar button{flex:1 1 auto;padding:12px 10px;font-size:15px}.bar .main{flex:2 1 220px;background:#E8A33D;color:#13294B}.bar .mob{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}.bar .mob span{font-size:12px;color:var(--muted)}.bar .mob button{flex:1 1 140px;background:#2F9E7A;color:#fff}
 #post{background:#fff;border:1px dashed #94A3B8;border-radius:8px;padding:18px;margin-top:10px}
 .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .imgs figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}
@@ -353,13 +395,18 @@ pre{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
 <h1>__TITLE__</h1>
 <p class="sub">__STAMP__ 발행 키트 · 이 페이지는 검색에 노출되지 않습니다.</p>
 
-<div class="bar">
+<div class="bar __PLATFORM__">
 <button data-copy-text="t">① 제목</button>
-<button id="copyAll" class="main">② 본문 한 번에 (그림·표·출처)</button>
+<button id="copyAll" class="main">② 본문 한 번에 (PC)</button>
 <button data-copy-text="tags">③ 태그</button>
+<div class="mob"><span>휴대폰 앱</span>
+<button id="savePhotos">📷 사진 한 번에 저장</button>
+<button id="copyText">② 글 한 번에</button></div>
 </div>
 <div class="card"><ol class="steps">
-<li>글쓰기 화면에서 <b>① 제목</b> → 제목 칸, <b>② 본문 한 번에</b> → 본문 칸, <b>③ 태그</b> → 태그 칸에 붙여넣기.</li>
+<li><b>PC</b>: <b>① 제목</b> → 제목 칸, <b>② 본문 한 번에 (PC)</b> → 본문 칸(그림·표·출처가 같이 들어감), <b>③ 태그</b> → 태그 칸.</li>
+<li><b>휴대폰 앱</b>: <b>📷 사진 한 번에 저장</b> → 갤러리에 01, 02… 순서로 저장. <b>② 글 한 번에</b> → 본문에 붙여넣기.
+글 속 <b>📷 사진 1</b>, <b>📷 사진 2</b>… 줄에 커서를 두고 같은 번호 사진을 넣은 뒤 그 표시 줄을 지우세요.</li>
 <li>카테고리를 <b>__CATEGORY__</b> 로 고르고, 첫 문단에 내 생각 한두 줄을 더한 뒤 발행.</li>
 <li>그림이 빠졌다면(주로 휴대폰 앱) 아래 <b>이미지</b>에서 [저장] 후 그 자리에 사진 첨부.</li>
 </ol></div>
@@ -405,14 +452,40 @@ async function copyAll(btn){
 }
 document.getElementById('copyPost').addEventListener('click',e=>copyAll(e.target));
 document.getElementById('copyAll').addEventListener('click',e=>copyAll(e.target));
-document.getElementById('copyPlain').addEventListener('click',async e=>{
-  // 그림 자리는 [그래프1] 같은 표시로 남겨 휴대폰에서 사진을 넣을 위치를 알 수 있게 한다
-  const clone=document.getElementById('post').cloneNode(true);
-  clone.querySelectorAll('img').forEach(i=>i.replaceWith('['+(i.dataset.ph||i.alt)+']'));
-  clone.querySelectorAll('table').forEach(t=>t.replaceWith('['+(t.dataset.ph||'표')+']'));
-  const txt=[...clone.childNodes].map(n=>(n.textContent||'').trim()).filter(Boolean).join('\\n\\n');
-  try{await navigator.clipboard.writeText(txt);flash(e.target,'복사됨')}catch(err){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();flash(e.target,'복사됨')}
+// 본문 속 그림·표를 나오는 순서대로: 사진 번호 = 저장되는 파일 번호
+function photoList(){
+  return [...document.getElementById('post').querySelectorAll('img,table')].map((el,i)=>({
+    src: el.tagName==='IMG'?el.getAttribute('src'):el.dataset.img,
+    label: (el.dataset.ph||el.alt||'사진').replace(/[^0-9A-Za-z가-힣]/g,''), n:i+1}));
+}
+function plainText(){
+  // 그림·표 자리는 '📷 사진 N' 표시로 남겨 휴대폰에서 같은 번호 사진을 넣을 위치를 알 수 있게 한다
+  const clone=document.getElementById('post').cloneNode(true); let n=0;
+  clone.querySelectorAll('img,table').forEach(el=>{n++;const m=document.createElement('p');m.textContent='📷 사진 '+n+' ('+(el.dataset.ph||el.alt||'')+')';el.replaceWith(m)});
+  const out=[];
+  [...clone.children].forEach(el=>{
+    if(el.tagName==='UL'){out.push([...el.children].map(li=>'• '+li.textContent.trim()).join('\\n'))}
+    else{const c=el.cloneNode(true);c.querySelectorAll('br').forEach(b=>b.replaceWith('\\n'));const t=c.textContent.trim();if(t)out.push(t)}
+  });
+  return out.join('\\n\\n');
+}
+async function copyText(btn){
+  const txt=plainText();
+  try{await navigator.clipboard.writeText(txt)}catch(err){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
+  flash(btn,'복사됨 · 본문에 붙여넣기')
+}
+document.getElementById('copyText').addEventListener('click',e=>copyText(e.target));
+document.getElementById('savePhotos').addEventListener('click',async e=>{
+  const b=e.target, list=photoList().filter(p=>p.src); b.textContent='준비 중…';
+  const files=await Promise.all(list.map(async p=>{const blob=await (await fetch(p.src)).blob();
+    return new File([blob],String(p.n).padStart(2,'0')+'_'+p.label+'.png',{type:'image/png'})}));
+  b.textContent='📷 사진 한 번에 저장';
+  // 휴대폰: 공유 창 → '이미지 n개 저장' 한 번으로 갤러리에 순서대로. PC: 파일로 차례로 내려받기
+  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});flash(b,'저장 완료');return}catch(err){if(err.name==='AbortError')return}}
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350))}
+  flash(b,files.length+'장 저장됨');
 });
+document.getElementById('copyPlain').addEventListener('click',e=>copyText(e.target));
 document.querySelectorAll('[data-copy-img]').forEach(b=>b.addEventListener('click',async()=>{
   try{const blob=await (await fetch(b.dataset.copyImg)).blob();
     await navigator.clipboard.write([new ClipboardItem({[blob.type]:blob})]);flash(b,'복사됨')}
@@ -454,7 +527,7 @@ def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> 
         fn = f"table-{i}.png"
         make_table_png(out_dir / fn, spec)
         images.append((fn, spec["title"] + " (표 이미지)"))
-        assets[key] = html_table(spec, key)
+        assets[key] = html_table(spec, key, fn)
 
     body, used = body_html(draft["body"], assets)
     if "대표이미지" not in used:
@@ -479,6 +552,7 @@ def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> 
 
     page = (PAGE.replace("__TITLE__", html.escape(draft["title"]))
             .replace("__STAMP__", html.escape(stamp))
+            .replace("__PLATFORM__", platform)
             .replace("__TAGS__", html.escape(draft["tags"]))
             .replace("__CATEGORY__", html.escape(draft["category"] or "오늘의 브리핑"))
             .replace("__SOURCES__", html.escape(draft["sources"]))

@@ -73,7 +73,7 @@ def main() -> int:
     s = sections(Path(args.file).read_text(encoding="utf-8"))
     head = f"📝 [{args.platform}] {args.slot} · 카테고리: {args.category or s.get('카테고리', '')}"
     if args.kit_url:
-        head += f"\n🖼 PC용 복붙 페이지(그림·표 포함): {args.kit_url}"
+        head += f"\n🖼 복붙 페이지 (PC·휴대폰 모두, 버튼 한 번에 본문·사진): {args.kit_url}"
     head += "\n\n아래 메시지를 차례로 길게 눌러 복사하세요. 사진은 맨 끝에 있어요."
     send(head)
     send(s.get("제목", ""))
