@@ -1,0 +1,39 @@
+name: resend
+run-name: 재전송 ${{ inputs.draft }}
+
+# 이미 저장된 초안 하나를 텔레그램으로 다시 보낸다 (글을 새로 쓰지 않으므로 비용 없음)
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "초안 이름 (예: 2026-12-15-1735-naver)"
+        type: string
+        required: true
+      slot:
+        description: "메시지 머리말에 넣을 회차 이름"
+        type: string
+        default: "재전송"
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests PyYAML
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRAFT: ${{ inputs.draft }}
+          SLOT: ${{ inputs.slot }}
+        run: |
+          case "$DRAFT" in *naver) P=네이버;; *) P=티스토리;; esac
+          BASE=$(python -c "import yaml;c=yaml.safe_load(open('site/_config.yml',encoding='utf-8'));print((c.get('url') or '').rstrip('/')+(c.get('baseurl') or ''))")
+          python scripts/notify.py --file "drafts/$DRAFT.txt" --platform "$P" --slot "$SLOT" \
+            --kit-dir "site/kit/$DRAFT" --kit-url "$BASE/kit/$DRAFT/"

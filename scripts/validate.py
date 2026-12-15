@@ -155,7 +155,7 @@ def draft_body(raw: str) -> str:
 
 
 def validate_draft(path: Path, batch: dict, cfg: dict, limits: dict, category: str, post_main: str,
-                   kind: str = "") -> Report:
+                   kind: str = "", lenient: bool = False) -> Report:
     rep = Report(f"초안 {path.name} ({category})")
     if not path.exists():
         rep.err("파일이 없음")
@@ -174,7 +174,11 @@ def validate_draft(path: Path, batch: dict, cfg: dict, limits: dict, category: s
     sources_part = raw.split("[출처]", 1)[-1] if "[출처]" in raw else ""
 
     n = char_count(body)
-    if not limits["min_chars"] <= n <= limits["max_chars"]:
+    # 고쳐 쓴 뒤(lenient)에는 분량이 조금 모자라도 통과 — 1,199자라고 멀쩡한 글을 버리지 않는다
+    floor = limits["min_chars"] * (0.75 if lenient else 1)
+    if floor <= n < limits["min_chars"]:
+        rep.warn(f"본문 {n}자 (목표 {limits['min_chars']}자보다 조금 짧지만 통과)")
+    elif not floor <= n <= limits["max_chars"]:
         rep.err(f"본문 {n}자 (허용 {limits['min_chars']}~{limits['max_chars']})")
     if post_main:
         sim = jaccard(body, post_main)
@@ -244,6 +248,7 @@ def main() -> int:
     ap.add_argument("--batch", required=True)
     ap.add_argument("--post", help="사이트 글 (site_post: true 일 때)")
     ap.add_argument("--draft", action="append", default=[], help='"경로|카테고리|종류"')
+    ap.add_argument("--lenient", action="store_true", help="고쳐 쓴 뒤 검증: 분량이 목표의 75% 이상이면 통과")
     ap.add_argument("--report-json", help="초안별 통과 여부를 JSON으로 저장")
     args = ap.parse_args()
 
@@ -264,7 +269,7 @@ def main() -> int:
         path_s, category, kind = spec.split("|")
         path = Path(path_s)
         limits = dcfg.get(kind) or {"min_chars": cfg["naver"]["min_chars"], "max_chars": cfg["naver"]["max_chars"]}
-        rep = validate_draft(path, batch, cfg, limits, category, post_main, kind)
+        rep = validate_draft(path, batch, cfg, limits, category, post_main, kind, args.lenient)
         raw = path.read_text(encoding="utf-8") if path.exists() else ""
         vis = validate_visuals(path.with_suffix(".visuals.json"), raw)
         rep.errors += [f"[시각자료] {e}" for e in vis.errors]
@@ -294,7 +299,9 @@ def main() -> int:
         if any(Path(path_s).name in r.name and r.errors for r in reports):
             failed.append(path_s)
     if args.report_json:
-        Path(args.report_json).write_text(json.dumps({"failed": failed}, ensure_ascii=False), encoding="utf-8")
+        Path(args.report_json).write_text(json.dumps(
+            {"failed": failed, "reasons": {s.split("|")[0]: [e for r in reports if Path(s.split("|")[0]).name in r.name
+                                                            for e in r.errors] for s in args.draft}}, ensure_ascii=False), encoding="utf-8")
     return 1 if failed else 0
 
 

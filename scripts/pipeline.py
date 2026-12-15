@@ -192,7 +192,8 @@ def main() -> int:
         "RECENT_TITLES": recent_titles(40 if kind == "info" else 8),
         "TOPIC_RULE": topic_rule,
         "DRAFT_LIST": draft_list,
-        "MIN_CHARS": limits.get("min_chars", 800),
+        # 글자 수를 공백 포함으로 세어 짧게 쓰는 일이 잦아, 지시는 통과 기준보다 30% 넉넉하게 준다
+        "MIN_CHARS": int(limits.get("min_chars", 800) * (1.3 if kind == "info" else 1)),
         "MAX_CHARS": limits.get("max_chars", 4000),
         "MIN_SOURCES": limits.get("min_sources", 2),
     }.items():
@@ -238,8 +239,10 @@ def main() -> int:
 
     report_json = raw_dir / f"{stamp}-validate.json"
 
-    def validate() -> tuple[int, str, list]:
+    def validate(lenient: bool = False) -> tuple[int, str, list]:
         cmd = [PY, "scripts/validate.py", "--batch", batch, "--report-json", report_json]
+        if lenient:
+            cmd.append("--lenient")
         if post_rel:
             cmd += ["--post", post_rel]
         for rel, _p, c in drafts:
@@ -271,7 +274,7 @@ def main() -> int:
             + f"\n```\n{report.strip()}\n```\n", encoding="utf-8")
         if call_claude(fix_file, f"fix{i + 1}") != 0:
             break
-        rc, report, failed = validate()
+        rc, report, failed = validate(lenient=True)
 
     # 실패한 초안만 격리하고, 통과한 초안은 계속 진행
     rej = ROOT / "rejected" / stamp
@@ -307,6 +310,13 @@ def main() -> int:
     send_at = slot.get("send_at")  # "08:10"
     send_at_iso = (now.replace(hour=int(send_at[:2]), minute=int(send_at[3:]), second=0, microsecond=0).isoformat()
                    if send_at else now.isoformat())
+    # 한쪽만 빠지면 조용히 넘어가지 않고 이유와 함께 알린다
+    reasons = json.loads(report_json.read_text(encoding="utf-8")).get("reasons", {}) if report_json.exists() else {}
+    for rel, platform, _c in drafts:
+        if rel in failed:
+            why = " / ".join(reasons.get(rel, [])[:2]) or "검증 실패"
+            messages.append(["--notice", f"⚠️ [{PLATFORM_KO[platform]}] {SLOT_TITLE.get(slot_name, slot_name)} 글은 "
+                                         f"검사를 통과하지 못해 이번엔 안 갑니다.\n이유: {why}"])
     if args.outbox:
         Path(args.outbox).write_text(json.dumps({"send_at": send_at_iso, "messages": messages}, ensure_ascii=False),
                                      encoding="utf-8")

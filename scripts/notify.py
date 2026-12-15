@@ -50,7 +50,8 @@ def sections(text: str) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--file", required=True)
+    ap.add_argument("--file", default="")
+    ap.add_argument("--notice", default="", help="글 대신 짧은 안내 문구만 전송")
     ap.add_argument("--platform", default="네이버")
     ap.add_argument("--category", default="")
     ap.add_argument("--slot", default="")
@@ -70,6 +71,10 @@ def main() -> int:
         requests.post(f"{api}/sendMessage", data={"chat_id": chat, "text": text, "disable_web_page_preview": "true"},
                       timeout=20).raise_for_status()
 
+    if args.notice:
+        send(args.notice)
+        print("[notify] 안내 전송 완료")
+        return 0
     s = sections(Path(args.file).read_text(encoding="utf-8"))
     head = f"📝 [{args.platform}] {args.slot} · 카테고리: {args.category or s.get('카테고리', '')}"
     if args.kit_url:

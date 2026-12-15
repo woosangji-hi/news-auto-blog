@@ -68,7 +68,7 @@ collect:
 claude:
   max_turns: 30
   timeout_minutes: 20
-  fix_retries: 1           # 검증 실패 시 오류를 알려주고 고치게 하는 횟수
+  fix_retries: 2           # 검증 실패 시 오류를 알려주고 고치게 하는 횟수
   allowed_tools: "Read,Write,Edit,Glob,Grep,WebFetch"
   # model: claude-sonnet-4-5   # 비워두면 Claude Code 기본 모델 (환경변수 CLAUDE_MODEL 이 우선)
 
