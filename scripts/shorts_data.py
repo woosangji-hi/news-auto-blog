@@ -40,7 +40,9 @@ def quote_daily(sym: str) -> dict:
     if len(days) < 2:
         raise ValueError("데이터 부족")
     (_, prev), (d_last, last) = days[-2], days[-1]
+    mt = res["meta"].get("regularMarketTime")
     return {"date": d_last, "last": last, "prev": prev, "session": "close",
+            "market_time": dt.datetime.fromtimestamp(mt, tz).isoformat() if mt else "",   # 마지막 체결 시각 (거래소 현지)
             "history": [{"date": d, "close": round(c, 4)} for d, c in days[-5:]]}
 
 
@@ -85,20 +87,29 @@ def quote_live(sym: str) -> dict:
 
 
 def wait_settled(symbols: list[str], expect_date: str, interval_sec: int = 150, max_wait_min: int = 15,
-                 sleep=None) -> str:
+                 sleep=None, close_time: str = "") -> str:
     """종가 확정 확인: 지정 종목의 마지막 거래일이 expect_date 이고, interval_sec 간격으로 두 번 받은 값이
-    같으면 '확정'으로 본다. 아직 바뀌고 있으면 max_wait_min 까지 다시 확인한다.
+    같으면 '확정'으로 본다. close_time("15:30")을 주면 마지막 체결 시각이 그 이후인 값만 인정한다 —
+    동시호가(15:20~15:30) 동안 지수가 멈춰 있고 Yahoo 는 20분 늦게 주므로, '두 번 같음'만으로는 종가 전 값을
+    확정으로 착각한다(2026-12-17 코스피 +2.19% 로 올림, 실제 +2.26%). 아직 바뀌고 있으면 max_wait_min 까지 다시 확인한다.
     반환: "settled"(확정) / "holiday"(끝까지 오늘 시세가 없음 = 휴장) / "unsettled"(값이 계속 바뀜·조회 실패)"""
     import time
 
     sleep = sleep or time.sleep
     deadline = dt.datetime.now(KST) + dt.timedelta(minutes=max_wait_min)
 
+    before_close: list[str] = []
+
     def snap():
+        before_close.clear()
         out = {}
         for s in symbols:
             q = quote_daily(s)
-            out[s] = (q["date"], round(q["last"], 2))
+            mt = q.get("market_time", "")
+            date = q["date"]
+            if close_time and date == expect_date and not (mt[:10] == expect_date and mt[11:16] >= close_time):
+                before_close.append(f"{s} {mt[11:19]}")
+            out[s] = (date, round(q["last"], 2))
         return out
 
     prev, seen_today = None, False
@@ -110,10 +121,14 @@ def wait_settled(symbols: list[str], expect_date: str, interval_sec: int = 150, 
             cur = None
         if cur and all(d == expect_date for d, _ in cur.values()):
             seen_today = True
-            if prev == cur:
+            if before_close:
+                print(f"종가 체결({close_time}) 전 시세: {before_close} → 기다림", file=sys.stderr)
+                cur = None
+            elif prev == cur:
                 print(f"[OK] 종가 확정: {cur}", file=sys.stderr)
                 return "settled"
-            print(f"종가 확인 중 {dt.datetime.now(KST):%H:%M:%S} {cur} → {interval_sec}초 뒤 다시 확인", file=sys.stderr)
+            if cur:
+                print(f"종가 확인 중 {dt.datetime.now(KST):%H:%M:%S} {cur} → {interval_sec}초 뒤 다시 확인", file=sys.stderr)
         else:
             print(f"오늘({expect_date}) 시세가 아직 없음: {cur}", file=sys.stderr)
         prev = cur

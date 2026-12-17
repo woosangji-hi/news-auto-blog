@@ -125,7 +125,7 @@ def main() -> int:
 
         expect = now.date() - dt.timedelta(days=1 if slot.get("expect_date") == "yesterday" else 0)
         state = wait_settled(settle["symbols"], expect.isoformat(), settle.get("interval_sec", 150),
-                             settle.get("max_wait_min", 15))
+                             settle.get("max_wait_min", 15), close_time=settle.get("close_time", ""))
         if state == "holiday" and not args.force:
             print(f"오늘({expect}) 시세가 끝까지 없어 휴장으로 보고 건너뜁니다.")
             return 0
