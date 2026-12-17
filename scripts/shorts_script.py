@@ -146,6 +146,7 @@ def allowed_numbers(data: dict) -> set[str]:
         for n in NUM_RE.findall(h["title"]):
             ok |= _num_variants(float(n.replace(",", "")))
     now = dt.datetime.fromisoformat(data["fetched_at"])
+    ok |= {str(now.hour), str(now.minute)}   # "21시 45분 기준"
     for d in range(-7, 8):
         day = now + dt.timedelta(days=d)
         ok |= {str(day.month), str(day.day), str(day.year)}
@@ -165,7 +166,10 @@ def check_quote_text(t: str, quotes: list[dict]) -> list[str]:
     """종목 이름 뒤에 나오는 등락률·부호·방향이 [시세]와 같은지. 다음 종목 이름이 나오기 전까지만 본다."""
     errs, spots = [], []
     for q in sorted(quotes, key=lambda x: -len(x["name"])):      # '나스닥 선물' 을 '나스닥' 보다 먼저
-        for m in re.finditer(re.escape(q["name"]), t):
+        # 'SK하이닉스' 는 '하이닉스' 로 줄여 말하기도 한다
+        for m in re.finditer(re.escape(q["name"]) + ("|하이닉스" if q["name"] == "SK하이닉스" else ""), t):
+            if "선물" not in q["name"] and t[m.end():].lstrip().startswith("선물"):
+                continue             # 정규장 회차에서 '나스닥 선물' 을 나스닥 지수로 착각하지 않게
             if not any(a <= m.start() < b for a, b, _ in spots):
                 spots.append((m.start(), m.end(), q))
     spots.sort(key=lambda x: x[0])

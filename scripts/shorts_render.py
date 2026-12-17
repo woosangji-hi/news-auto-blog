@@ -444,6 +444,8 @@ def event_time(e: dict) -> str:
         return e["kst_text"]
     when = re.sub(r"(\d{1,2}):(\d{2})", lambda x: f"{x.group(1)}시" + ("" if x.group(2) == "00" else f" {int(x.group(2))}분"),
                   m.group(3))
+    if "미정" in when:
+        when = "(미국 날짜)" if "미국" in when else ""
     return f"{m.group(2)}요일 {when}".strip()
 
 
