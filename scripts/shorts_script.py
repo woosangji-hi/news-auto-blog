@@ -270,6 +270,14 @@ def validate(script: dict, data: dict, cfg: dict) -> list[str]:
             if scenes and scenes[-1]["visual"] == "answer" and hk["style"] == "change" and len(scenes[-1]["keys"]) == 2 \
                     and hk["key"] not in scenes[-1]["keys"]:
                 errs.append(f"{SOFT}마지막 장면 keys 에 첫 장면 주인공({hk['key']})을 넣어 질문에 답하기")
+        # 질문에서 꺼낸 비교 대상이 첫 화면 문구와 마지막 답에서 같은지
+        asked = scenes[0]["narration"] + " " + scenes[0]["sub1"] + " " + scenes[0]["sub2"] if scenes else ""
+        rivals = [x for x in comparable(data) if x["key"] not in (hk["key"], hk["base_key"])
+                  and (x["name"] in asked or x["name"] in script["cover_text"])]
+        if len(rivals) > 1 and script["cover_text"]:
+            errs.append(f"{SOFT}첫 장면의 말·자막·cover_text 가 서로 다른 대상을 묻고 있음 ({', '.join(x['name'] for x in rivals)}) → 하나로")
+        if len(rivals) == 1 and len(scenes[-1]["keys"]) == 2 and rivals[0]["key"] not in scenes[-1]["keys"]:
+            errs.append(f"{SOFT}첫 질문은 '{rivals[0]['name']}'과(와)의 비교인데 마지막 장면이 다른 대상으로 답함")
     if re.match(r"\s*\[?\d{1,2}/\d{1,2}", script["title"]):
         errs.append("제목을 날짜로 시작하지 말 것 (날짜는 맨 끝 ' | 회차 날짜' 에)")
     labels_text = [f"{x['label']} {x['meaning']}" for x in script.get("event_labels", [])]
@@ -295,6 +303,8 @@ def validate(script: dict, data: dict, cfg: dict) -> list[str]:
                 errs.append(f"근거 없는 숫자 '{m}' — \"{text[:40]}\"")
         if re.search(r"\d\s*%\s*대", text):
             errs.append(f"'~%대' 대신 소수 첫째 자리까지 — \"{text[:40]}\"")
+        if re.search(r"배\s*(?:나|로|가량|정도)?\s*(?:더\s*)?(?:올|상승|뛰|뛴|급등|내렸|내린|하락|급락)", text):
+            errs.append(f"'N배 올랐다'는 주가가 N배 됐다는 뜻이 됨 → 'A의 상승률은 B의 N배' 로 — \"{text[:40]}\"")
         errs += check_quote_text(text, data["quotes"])
         errs += check_derived(text, near, head_nums)
     return list(dict.fromkeys(errs))  # 같은 오류 한 번만
