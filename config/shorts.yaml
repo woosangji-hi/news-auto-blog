@@ -44,6 +44,7 @@ slots:
       close_time: "15:30"           # Yahoo 는 20분 늦어 보통 15:51 쯤 종가가 들어온다
       interval_sec: 60
       max_wait_min: 25
+    verify_close: "코스피"          # 언론 마감 속보의 종가·등락률과 다르면 올리지 않음 (예비 실행이 다시 시도)
     days: [0, 1, 2, 3, 4]          # 월~금
     data_mode: daily
     freshness_symbol: "^KS11"

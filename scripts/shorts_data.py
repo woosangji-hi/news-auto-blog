@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,7 +40,20 @@ def quote_daily(sym: str) -> dict:
             for ts, c in zip(res["timestamp"], closes) if c is not None]
     if len(days) < 2:
         raise ValueError("데이터 부족")
-    (_, prev), (d_last, last) = days[-2], days[-1]
+    (d_prev, prev), (d_last, last) = days[-2], days[-1]
+    # Yahoo 가 전날 종가를 빠뜨리는 날이 있다(2026-12-16: 코스피 15일 값이 비어 이틀 전과 비교 → -1.57%, 실제 +0.59%).
+    # 바로 앞 거래일 값이 비었거나 평일이 건너뛰어졌으면 1일 차트의 '직전 종가'로 바꾼다.
+    blank = any(c is None and d_prev < dt.datetime.fromtimestamp(ts, tz).date().isoformat() < d_last
+                for ts, c in zip(res["timestamp"], closes))
+    a, b = dt.date.fromisoformat(d_prev), dt.date.fromisoformat(d_last)
+    skipped = any((a + dt.timedelta(days=i)).weekday() < 5 for i in range(1, (b - a).days))
+    if blank or skipped:
+        p1 = _chart(sym, {"range": "1d", "interval": "5m"})["meta"].get("chartPreviousClose")
+        if not p1:
+            raise ValueError(f"{d_prev} 다음 거래일 종가가 비어 있음")
+        if abs(p1 / prev - 1) > 1e-4:
+            print(f"[INFO] {sym} 직전 종가 보정: {prev:.2f}({d_prev}) → {p1:.2f}", file=sys.stderr)
+        prev = p1
     mt = res["meta"].get("regularMarketTime")
     return {"date": d_last, "last": last, "prev": prev, "session": "close",
             "market_time": dt.datetime.fromtimestamp(mt, tz).isoformat() if mt else "",   # 마지막 체결 시각 (거래소 현지)
@@ -348,6 +362,33 @@ def collect_headlines(sources_file, window_hours: int, limit: int) -> list[dict]
     return items[:limit]
 
 
+def check_close_news(quotes: list[dict], heads: list[dict], name: str, today: str) -> list[str]:
+    """언론의 마감 속보('코스피, 0.59% 오른 5,039.69 마감')와 우리 시세가 같은지. 다르면 무엇이 다른지 돌려준다.
+    속보가 2건 이상 같은 값을 말할 때만 비교한다."""
+    from collections import Counter
+
+    q = next((x for x in quotes if x["name"] == name), None)
+    if not q:
+        return [f"{name} 시세 없음"]
+    levels, pcts = Counter(), Counter()
+    for h in heads:
+        t = h["title"]
+        if name not in t or "마감" not in t or "장중" in t or not h["time"].startswith(today[5:]):
+            continue
+        seg = re.split(r"코스닥|나스닥", t[t.index(name):])[0]
+        for m in re.findall(r"(?<![\d.,])(\d,?\d{3}\.\d{2})(?!\d)", seg):
+            levels[float(m.replace(",", ""))] += 1
+        m = re.search(r"(\d+\.\d{2})\s*%", seg)
+        up, down = re.search(r"상승|오른|오름|올라|올랐|급등|↑", seg), re.search(r"하락|내린|내림|내려|내렸|급락|↓", seg)
+        if m and bool(up) != bool(down):
+            pcts[float(m.group(1)) * (1 if up else -1)] += 1
+    errs = []
+    for seen, ours, label, tol in ((levels, q["last"], "종가", 0.02), (pcts, q["change_pct"], "등락률", 0.015)):
+        if seen and (top := seen.most_common(1)[0])[1] >= 2 and abs(top[0] - ours) > tol:
+            errs.append(f"{name} {label}: 우리 {ours:.2f} ≠ 마감 속보 {top[0]:.2f} ({top[1]}건)")
+    return errs
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", required=True)
@@ -361,6 +402,11 @@ def main() -> int:
                               slot.get("max_headlines", cfg["script"].get("max_headlines", 25)))
     events = collect_events(slot["events"], now) if slot.get("events") else []
     ok = len([q for q in quotes if q["group"] == "index"]) >= 2 and (bool(events) or not slot.get("events"))
+    if slot.get("verify_close") and quotes:
+        today = next((q["date"] for q in quotes if q["name"] == slot["verify_close"]), "")
+        if bad := check_close_news(quotes, heads, slot["verify_close"], today):
+            print("[중단] 시세가 언론 마감 속보와 다름 (틀린 숫자로 올리지 않음)\n  " + "\n  ".join(bad), file=sys.stderr)
+            ok = False
     out = {"slot": args.slot, "title": slot["title"], "fetched_at": now.isoformat(), "ok": ok,
            "quote_source": "Yahoo Finance" + (" · 일정: Forex Factory, Nasdaq" if events else "")
                            + (", 한국은행·한국거래소" if any(e["kind"] == "kr" for e in events) else ""),
