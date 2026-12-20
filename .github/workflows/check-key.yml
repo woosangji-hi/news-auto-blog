@@ -1,0 +1,24 @@
+name: check-key
+
+# Claude API 키가 통하는지만 확인 (글은 만들지 않음, 아주 짧은 응답 1회). 키를 새로 등록한 뒤 실행.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          code=$(curl -s -o out.json -w '%{http_code}' https://api.anthropic.com/v1/messages \
+            -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01" -H "content-type: application/json" \
+            -d '{"model":"claude-haiku-5-5","max_tokens":16,"messages":[{"role":"user","content":"ok"}]}')
+          echo "HTTP $code"
+          jq -r '.error.message // "키 정상"' out.json
+          [ "$code" = 200 ]
