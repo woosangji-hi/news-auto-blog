@@ -227,13 +227,15 @@ def collect_earnings(cfg: dict, start: dt.datetime, end: dt.datetime) -> list[di
     h = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Accept": "application/json"}
     monday = start.date() - dt.timedelta(days=start.weekday())
     day, last = monday, monday + dt.timedelta(days=4)   # 미국 날짜 기준 이번 주 월~금
-    while day <= last:
+    fails = 0
+    while day <= last and fails < 2:     # 나스닥 서버가 응답이 없으면 두 번만 기다리고 실적 없이 진행
         if day.weekday() < 5:
             try:
                 r = requests.get(NASDAQ_URL, params={"date": day.isoformat()}, headers=h, timeout=20)
                 r.raise_for_status()
                 rows = ((r.json().get("data") or {}).get("rows")) or []
             except Exception as ex:
+                fails += 1
                 print(f"[WARN] 실적 일정 {day} 실패: {ex}", file=sys.stderr)
                 rows = []
             for row in rows:
@@ -397,6 +399,9 @@ def main() -> int:
     cfg = load_yaml(ROOT / "config" / "shorts.yaml")
     slot = cfg["slots"][args.slot]
     now = dt.datetime.now(KST)
+    if slot.get("events") and now.weekday() >= 5:   # 주말에 시험하면 다가오는 월요일 아침 기준으로 만든다
+        now = dt.datetime.combine(now.date() + dt.timedelta(days=7 - now.weekday()), dt.time(7, 35), KST)
+        print(f"[INFO] 주말 실행 → {now:%m/%d} 월요일 기준으로 만듦", file=sys.stderr)
     quotes = collect_quotes(slot)
     heads = collect_headlines(slot["sources"], slot.get("window_hours", 12),
                               slot.get("max_headlines", cfg["script"].get("max_headlines", 25)))
