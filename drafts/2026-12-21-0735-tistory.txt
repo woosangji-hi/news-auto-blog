@@ -1,0 +1,54 @@
+[제목]
+뉴욕증시 마감 정리: 3대 지수 1%대 상승, PCE 주목
+
+[태그]
+#뉴욕증시 #미국증시마감 #나스닥 #다우지수 #근원PCE #주간일정 #국채금리 #원달러환율
+
+[카테고리]
+오늘의 브리핑
+
+[본문]
+[대표이미지]
+
+> 2026년 12월 18일 뉴욕증시는 3대 지수가 모두 1% 넘게 상승 마감했습니다.
+> 이번 주는 23일 근원 PCE 물가와 GDP 확정치가 핵심입니다.
+
+핵심 결론부터 정리합니다. 금요일 미국 증시는 대형주와 기술주가 동반 상승했고, 이번 주 시장의 관심은 23일 밤 발표될 물가 지표로 이동했습니다.
+
+▶ 마감 결과
+
+지수별 등락은 아래 표와 같습니다. 필라델피아 반도체지수는 상승폭이 작았으나, 직전 거래일까지 이어진 급등으로 수준 자체는 높습니다.
+
+[표1]
+
+S&P500은 최근 5거래일 중 12월 15일을 제외하고 올랐으며, 5일 사이 6,984.58에서 7,301.33으로 올라섰습니다.
+
+[그래프1]
+
+▶ 금리·환율·유가
+
+미 국채 10년물 금리는 4.98%로 전 거래일(4.97%)과 거의 같았습니다. 원·달러 환율은 20일 기준 1344.27원, WTI 유가는 80.69달러(-1.01%)입니다.
+
+▶ 이번 주 주요 일정
+
+주간 전망 기사들은 연말 랠리 가능성과 함께 PCE 물가 발표를 최대 변수로 짚었습니다. 아래는 한국시간 기준 일정입니다.
+
+[표2]
+
+- 근원 PCE 물가지수(전월비): 예상 0.2%, 직전 0.3%. 금리 경로 판단의 기준이 됩니다.
+- GDP 확정치(전분기비): 예상 4.3%로 직전과 같습니다. 성장 흐름을 재확인하는 지표입니다.
+- 우에다 일본은행 총재 발언: 정책 방향 힌트가 나오면 엔화와 아시아 시장에 파급될 수 있습니다.
+
+한국 일정은 원문에서 날짜를 확인하지 못해 표에서 제외했습니다.
+
+▶ 정리
+
+- 금요일 3대 지수는 1.23~1.92% 상승했습니다.
+- 10년물 금리는 4.98%, 환율은 1344.27원입니다.
+- 23일 밤 근원 PCE와 GDP 확정치를 확인하세요.
+
+[출처]
+- 글로벌이코노믹, [뉴욕증시 주간전망] 연말 '산타 랠리' 올까…23일 PCE 물가 발표에 촉각, https://news.google.com/rss/articles/CBMiggFBVV95cUxNaWZXNWxvaGR5VFgtNHEzeWxNbm1IMjFSVHBKMUFRNGxkMXJlbG5VNEx2a1hjYU01V0g3V3FLZ3JCZFhfUUVCQzlPOTRQX1lFMF9JVWlMUV9WbTR5dXBoTFZ2d0g0dVBtd25KeENUT3Q1UFFnTDNvak1fbWF0UXdFSWJB?oc=5
+- 아시아투데이, [굿모닝 美 증시] 뉴욕증시, 산타랠리 시동 걸까…23일 PCE 물가가 최대 변수, https://news.google.com/rss/articles/CBMibkFVX3lxTE5Ob01Cc0o3b21EaHZ4OWNDZnVfTkNTQzQyVmJPZmEycWJXb1B5YVNnaktwVFJJMTljZllpbFhEWXZmdGlpaThiZjBHZF9HNEdCZ0l3RkZTam1zRTlPcmtIbHc1TVZmRUN4Q1E4aUlB?oc=5
+- CBC뉴스, [속보]뉴욕증시 일제히 상승…다우 600포인트 올라, https://news.google.com/rss/articles/CBMiaEFVX3lxTFBxM3FQbGFycXVLTVk5NHBBNkJqUFctMUQ5WDV4emQ1cDVUYV9vRTlEYUp1Z3h4c0h2LTdob1FkOXdsTjlqT1hoY3l5OUpRSzVadE9oTDRwcFFYQlNiN2Jnbk1KZjlYMTdO?oc=5
+- 시세: Yahoo Finance
