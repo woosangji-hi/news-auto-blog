@@ -231,6 +231,14 @@ def main() -> int:
             cost = float(res.get("total_cost_usd") or 0)
             total_cost += cost
             print(f"Claude[{tag}] 완료: turns={res.get('num_turns')} cost=${cost:.3f}")
+            if res.get("is_error"):  # 실패 이유를 남겨 텔레그램 알림에 같이 보낸다
+                why = str(res.get("result") or "")[:200]
+                if res.get("api_error_status") == 401:
+                    why = "Claude API 키가 만료됐거나 잘못됨 → 새 키를 GitHub Secrets 의 ANTHROPIC_API_KEY 에 다시 등록해야 함"
+                elif "credit" in why.lower():
+                    why = "Claude API 충전 잔액 부족 → console 에서 충전 필요"
+                print(f"실패 이유: {why}")
+                (log_dir / "fail_reason.txt").write_text(why, encoding="utf-8")
         except Exception:
             print(f"Claude[{tag}] 로그: {log_path}")
         if rc != 0:
