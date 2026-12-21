@@ -31,7 +31,7 @@ except ImportError:
 
 PY = sys.executable
 PLATFORM_KO = {"naver": "네이버", "tistory": "티스토리"}
-SLOT_TITLE = {"brief": "08시 오늘의 브리핑", "noon": "12시 정보글(경제)", "evening": "18시 정보글(생활)"}
+SLOT_TITLE = {"brief": "08시 오늘의 브리핑", "noon": "12시 정보글(경제)", "evening": "17시 정보글(생활)"}
 
 TOPIC_RULES = {
     "us_brief": "- 간밤 미국 증시 마감을 다룬다. 시세 파일 숫자를 중심으로, 기사에서 움직임의 이유를 찾는다.",

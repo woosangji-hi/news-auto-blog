@@ -50,7 +50,7 @@ def main() -> int:
     icons_center(d, 1080, 330, 150, 50)
     center(d, 1080, 600, name, F("bold", 100), BR_INK)
     center(d, 1080, 690, sub, F("regular", 36), BR_SUB)
-    center(d, 1080, 760, "08:10 브리핑 · 12:10 경제 · 18:10 생활", F("bold", 36), BR_INK)
+    center(d, 1080, 760, "08:10 브리핑 · 12:10 경제 · 17:10 생활", F("bold", 36), BR_INK)
     img.save(out / "네이버_모바일커버_1080x1080.png")
 
     # 프로필 800x800 (네이버·티스토리 공통, 동그랗게 잘려도 보이게 가운데에)
@@ -81,7 +81,7 @@ def main() -> int:
         img, d = brand_canvas(600, 300)
         center(d, 600, 50, name, F("bold", 44), BR_INK)
         icons_center(d, 600, 90, 70, 26)
-        center(d, 600, 188, "08:10 · 12:10 · 18:10", F("regular", 22), BR_SUB)
+        center(d, 600, 188, "08:10 · 12:10 · 17:10", F("regular", 22), BR_SUB)
         f = F("bold", 26)
         tw = d.textlength(cta, font=f)
         d.rounded_rectangle((300 - tw / 2 - 26, 216, 300 + tw / 2 + 26, 270), radius=27, fill=BR_INK)
