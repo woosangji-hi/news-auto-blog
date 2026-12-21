@@ -11,6 +11,7 @@ slots:
     tag: 미국장 마감                 # 화면 왼쪽 위 이름표
     accent: "#CDFA5E"               # 회차별 강조색 (라임)
     hashtags: [미국증시, 미국주식, 나스닥]
+    series: [엔비디아, 테슬라, 애플, 마이크로소프트]   # 종목 시리즈: 첫 화면 주인공은 이 중에서 (제목 "엔비디아 주가 …")
     post_at: "08:00"
     lead_min: 15                    # 간밤 미국장은 06:00 마감 → 07:45 에 만들기 시작
     days: [1, 2, 3, 4, 5]          # 화~토 (월요일 아침엔 새 미국장이 없음)
@@ -37,6 +38,7 @@ slots:
     tag: 한국장 마감
     accent: "#5EEAD4"               # 민트
     hashtags: [국내증시, 코스피, 코스닥]
+    series: [삼성전자, SK하이닉스, 현대차, LG에너지솔루션]
     post_at: "16:00"
     lead_min: 13                    # 15:30 마감 + 시세 반영(약 20분) → 15:47 부터 종가 확정 확인
     settle:                         # 종가 확정 확인: 15:30 이후 체결값이 1분 간격으로 두 번 같으면 확정
@@ -65,6 +67,7 @@ slots:
     tag: 미국 프리장
     accent: "#C9A7FF"               # 연보라
     hashtags: [미국증시, 프리장, 미국주식]
+    series: [엔비디아, 테슬라, 애플]
     post_at: "22:00"
     lead_min: 15                    # 21:45 프리마켓 시세로 만들기 시작
     days: [0, 1, 2, 3, 4]          # 월~금
@@ -109,6 +112,18 @@ slots:
     sources: [config/sources_us.yaml, config/sources_kr.yaml, config/sources_week.yaml]   # 한국 실적·지표 일정 기사도
     max_headlines: 40
     window_hours: 60               # 주말 뉴스까지
+
+  explain:                         # 설명편 '1분 증시 용어': 날짜가 지나도 볼 만한 영상 (검색 유입용)
+    title: 1분 증시 용어
+    tag: 증시 용어
+    accent: "#FFB86B"               # 주황
+    hashtags: [주식공부, 주식용어, 주식초보]
+    post_at: "12:00"
+    lead_min: 15
+    days: [2, 5, 6]                # 수·토·일
+    prompt: prompts/shorts_explain.md
+    explain: config/explainers.yaml
+    target_chars: [130, 190]
 
 # ── 대본 (Claude API) ───────────────────────────────────
 script:

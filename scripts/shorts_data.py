@@ -391,6 +391,20 @@ def check_close_news(quotes: list[dict], heads: list[dict], name: str, today: st
     return errs
 
 
+def pick_topic(slot: dict, today: dt.date) -> dict:
+    """설명편 주제: 시작일 이후 설명편 요일마다 다음 주제 (SHORTS_TOPIC=id 로 지정 가능)."""
+    import os
+
+    book = load_yaml(ROOT / slot["explain"])
+    topics = book["topics"]
+    if want := os.getenv("SHORTS_TOPIC"):
+        return next(t for t in topics if t["id"] == want)
+    start = dt.date.fromisoformat(str(book["start"]))
+    days = set(slot.get("days", range(7)))
+    n = sum(1 for i in range((today - start).days + 1) if (start + dt.timedelta(days=i)).weekday() in days)
+    return topics[max(n - 1, 0) % len(topics)]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", required=True)
@@ -399,6 +413,14 @@ def main() -> int:
     cfg = load_yaml(ROOT / "config" / "shorts.yaml")
     slot = cfg["slots"][args.slot]
     now = dt.datetime.now(KST)
+    if slot.get("explain"):          # 설명편: 시세·뉴스 없이 주제 목록의 사실만
+        topic = pick_topic(slot, now.date())
+        out = {"slot": args.slot, "title": slot["title"], "fetched_at": now.isoformat(), "ok": True,
+               "quote_source": "", "change_basis": "", "quotes": [], "headlines": [], "events": [], "topic": topic}
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"설명편 주제: {topic['term']} ({topic['id']}) → {args.out}", file=sys.stderr)
+        return 0
     if slot.get("events") and now.weekday() >= 5:   # 주말에 시험하면 다가오는 월요일 아침 기준으로 만든다
         now = dt.datetime.combine(now.date() + dt.timedelta(days=7 - now.weekday()), dt.time(7, 35), KST)
         print(f"[INFO] 주말 실행 → {now:%m/%d} 월요일 기준으로 만듦", file=sys.stderr)

@@ -201,6 +201,8 @@ class Ctx:
         self.bg = background()
 
     def basis(self) -> str:
+        if self.data.get("topic"):
+            return "알아 두면 쉬운 증시"
         mode = self.slot.get("data_mode")
         if mode == "live":
             return f"{self.now:%H:%M} 기준 · 전일 종가 대비"
@@ -236,7 +238,7 @@ def draw_frame(img: Image.Image, c: Ctx, s: dict) -> None:
         d.text((L, 1382), s["sub1"], font=fit(d, s["sub1"], ko, 52, R - L, 36), fill=WHITE, anchor="lm")
     if s.get("sub2"):
         d.text((L, 1456), s["sub2"], font=fit(d, s["sub2"], lambda z: ko(z, False), 46, R - L, 34), fill=GREY, anchor="lm")
-    note = f"시세: {c.data.get('quote_source', '')} · 투자 권유가 아닌 정보 제공용"
+    note = (f"시세: {c.data['quote_source']} · " if c.data.get("quote_source") else "") + "투자 권유가 아닌 정보 제공용"
     d.text((L, 1584), note, font=fit(d, note, lambda z: ko(z, False), 26, R - L, 18), fill=DIM, anchor="lm")
 
 
@@ -288,7 +290,16 @@ def hook_ratio(c: Ctx) -> tuple[dict, dict, str] | None:
     return None
 
 
+def board_quotes(c: Ctx, skip: set) -> list[dict]:
+    """첫 화면 아래 시세판: 지수 먼저(설정 순서), 이어서 많이 움직인 종목. 최대 5줄."""
+    qs = [q for q in c.data["quotes"] if q["group"] != "macro" and q["key"] not in skip]
+    idx = [q for q in qs if q["group"] == "index"]
+    stk = sorted((q for q in qs if q["group"] != "index"), key=lambda x: -abs(x["change_pct"]))
+    return (idx[:3] + stk)[:5]
+
+
 def scene_hero(img, c: Ctx, s: dict):
+    """첫 화면: 주인공 종목 숫자 + 그날 주요 지수·종목 시세판 (한눈에 보는 정보를 먼저)."""
     d = ImageDraw.Draw(img)
     rt = hook_ratio(c)
     q = rt[0] if rt else c.q.get(c.hook.get("key", ""))
@@ -298,41 +309,39 @@ def scene_hero(img, c: Ctx, s: dict):
     if rt:
         a, b, r = rt
         line1 = f"{a['name']} {'상승률' if rounded(a) > 0 else '하락률'}"
-        d.text((L, 430), line1, font=fit(d, line1, ko, 112, R - L, 72), fill=WHITE, anchor="lm")
+        d.text((L, 420), line1, font=fit(d, line1, ko, 96, R - L, 64), fill=WHITE, anchor="lm")
         line2 = f"{b['name']}의"
-        f2 = fit(d, line2, ko, 92, 420, 56)
-        d.text((L, 712), line2, font=f2, fill=WHITE, anchor="ls")
-        x = L + tw(d, line2, f2) + 36
-        draw_figure(d, x, 722, r, "배", 270, c.accent, R - x)
-        top = 850
+        f2 = fit(d, line2, ko, 80, 400, 52)
+        d.text((L, 650), line2, font=f2, fill=WHITE, anchor="ls")
+        x = L + tw(d, line2, f2) + 30
+        draw_figure(d, x, 660, r, "배", 220, c.accent, R - x)
+        top = 740
     else:
-        d.text((L, 430), q["name"], font=fit(d, q["name"], ko, 124, R - L, 80), fill=WHITE, anchor="lm")
-        draw_figure(d, L - 6, 742, signed_pct(q), "", 290, color_of(q), R - L)
-        top = 850
+        d.text((L, 420), q["name"], font=fit(d, q["name"], ko, 100, R - L, 66), fill=WHITE, anchor="lm")
+        draw_figure(d, L - 6, 660, signed_pct(q), "", 230, color_of(q), R - L)
+        top = 740
         if c.script.get("cover_text"):
             t = c.script["cover_text"]
-            d.text((L, 850), t, font=fit(d, t, ko, 76, R - L, 52), fill=WHITE, anchor="lm")
-            top = 960
-    col, up = color_of(q), rounded(q) >= 0
-    bottom = 1290
-    step = (bottom - top) / 3.4
-    cx, half = (L + R) // 2, 330
+            d.text((L, 735), t, font=fit(d, t, ko, 64, R - L, 46), fill=WHITE, anchor="lm")
+            top = 810
+    rows = board_quotes(c, {q["key"]} | ({rt[1]["key"]} if rt else set()))
+    rows = rows[: max(2, int((1300 - top) // 96))]
+    row = 96
+    vmax = max([abs(float(rounded(x))) for x in rows] + [0.1])
+    for i, x in enumerate(rows):
+        y = top + i * row
+        d.line([(L, y), (R, y)], fill=LINE, width=2)
+        d.text((L, y + 42), x["name"], font=fit(d, x["name"], ko, 46, 420, 34), fill=WHITE, anchor="lm")
+        d.text((R, y + 42), signed_pct(x), font=num(54), fill=color_of(x), anchor="rm")
+    bx0, bx1 = L + 430, R - 210
 
-    def anim(im, t):            # 방향 화살 세 겹이 진행 방향으로 차례로 밝아진다
-        dd = ImageDraw.Draw(im)
-        for i in range(3):
-            order = 2 - i if up else i
-            wave_ = 0.5 + 0.5 * math.cos((t * 1.1 - order / 3) * 2 * math.pi)
-            f = mix(BG, col, 0.30 + 0.55 * wave_)
-            y, th, dip = top + i * step, step * 0.62, step * 0.95
-            if up:
-                pts = [(cx - half, y + dip), (cx, y), (cx + half, y + dip),
-                       (cx + half, y + dip + th), (cx, y + th), (cx - half, y + dip + th)]
-            else:
-                pts = [(cx - half, y), (cx, y + dip), (cx + half, y),
-                       (cx + half, y + th), (cx, y + dip + th), (cx - half, y + th)]
-            dd.polygon(pts, fill=f)
-    return anim, math.inf
+    def anim(im, t):                # 시세판 막대가 0.6초 동안 자란다 (같은 눈금)
+        g = ease(t / GROW)
+        for i, x in enumerate(rows):
+            v = abs(float(rounded(x)))
+            if v:
+                hbar(im, bx0, bx0 + (bx1 - bx0) * v / vmax * g, top + i * row + 32, 20, color_of(x))
+    return anim, GROW
 
 
 def scene_compare(img, c: Ctx, s: dict, prev: dict | None):
@@ -498,6 +507,72 @@ def scene_answer(img, c: Ctx, s: dict):
     return None, 0
 
 
+# ── 설명편 장면 ────────────────────────────────────────
+def scene_ask(img, c: Ctx, s: dict):
+    """첫 화면: 용어를 크게, 그 아래 질문. 물음표가 천천히 밝아졌다 어두워진다."""
+    d = ImageDraw.Draw(img)
+    term = c.data["topic"]["term"]
+    d.text((L, 470), term, font=fit(d, term, ko, 150, R - L, 84), fill=c.accent, anchor="lm")
+    y = 600
+    if c.script.get("cover_text"):
+        t = c.script["cover_text"]
+        d.text((L, y + 10), t, font=fit(d, t, lambda z: ko(z, False), 54, R - L, 40), fill=GREY, anchor="lm")
+        y += 100
+    size = 88
+    while size > 60 and len(balance(d, s["headline"], ko(size), R - L)) > 3:
+        size -= 4
+    lines = balance(d, s["headline"], ko(size), R - L)[:3]
+    for i, ln in enumerate(lines):
+        d.text((L, y + 60 + i * int(size * 1.3)), ln, font=ko(size), fill=WHITE, anchor="lm")
+    cy = max(y + 60 + len(lines) * int(size * 1.3) + 170, 1080)
+
+    def anim(im, t):
+        g = 0.5 + 0.5 * math.cos(t * 2.2)
+        dd = ImageDraw.Draw(im)
+        col = mix(BG, c.accent, 0.35 + 0.45 * g)
+        dd.ellipse([R - 250, cy - 120, R - 10, cy + 120], outline=col, width=10)
+        dd.text((R - 130, cy + 4), "?", font=ko(170), fill=col, anchor="mm")
+    return anim, math.inf
+
+
+def draw_cards(img, c: Ctx, texts: list[str], top: int = 690, height: int = 620, big: bool = False):
+    d = ImageDraw.Draw(img)
+    texts = [x for x in texts if x][:3]
+    if not texts:
+        return
+    gap = 28
+    h_card = min(330 if big else 250, (height - gap * (len(texts) - 1)) // len(texts))
+    y = top + (height - (h_card + gap) * len(texts) + gap) // 2
+    for x in texts:
+        d.rounded_rectangle([L, y, R, y + h_card], radius=16, fill=PANEL)
+        d.rounded_rectangle([L, y, L + 10, y + h_card], radius=5, fill=c.accent)
+        size = 66 if big else 56
+        while size > 40 and (len(wrap(d, x, ko(size), R - L - 90)) > 2
+                             or len(wrap(d, x, ko(size), R - L - 90)) * size * 1.3 > h_card - 40):
+            size -= 2
+        lines = wrap(d, x, ko(size), R - L - 90)[:3]
+        ty = y + h_card / 2 - (len(lines) - 1) * size * 0.65
+        for i, ln in enumerate(lines):
+            d.text((L + 48, ty + i * size * 1.3), ln, font=ko(size), fill=WHITE, anchor="lm")
+        y += h_card + gap
+
+
+def scene_concept(img, c: Ctx, s: dict):
+    d = ImageDraw.Draw(img)
+    draw_title(d, s["headline"])
+    draw_cards(img, c, [p["text"] for p in s.get("points", [])])
+    return None, 0
+
+
+def scene_takeaway(img, c: Ctx, s: dict):
+    d = ImageDraw.Draw(img)
+    draw_title(d, s["headline"])
+    draw_cards(img, c, [p["text"] for p in s.get("points", [])][:1], top=720, height=520, big=True)
+    term = c.data["topic"]["term"]
+    d.text((L, 1290), f"#{term.replace(' ', '')}", font=ko(44, False), fill=c.accent, anchor="lm")
+    return None, 0
+
+
 # ── 음성 ───────────────────────────────────────────────
 def load_pcm(path: Path) -> bytes:
     """어떤 WAV 든 24kHz 모노 16bit PCM 으로 맞춘다."""
@@ -520,6 +595,12 @@ def build_scene(c: Ctx, s: dict, prev: dict | None):
         anim, end = scene_news(img, c, s)
     elif v == "schedule":
         anim, end = scene_schedule(img, c, s)
+    elif v == "ask":
+        anim, end = scene_ask(img, c, s)
+    elif v == "concept":
+        anim, end = scene_concept(img, c, s)
+    elif v == "takeaway":
+        anim, end = scene_takeaway(img, c, s)
     else:
         anim, end = scene_answer(img, c, s)
     return img, anim, end

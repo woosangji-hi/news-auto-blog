@@ -30,7 +30,8 @@ except ImportError:
     pass
 
 # hero 첫 화면 / compare 두 대상 같은 눈금 비교 / bars 0 기준 막대 / news 보도 카드 / schedule 주간 일정 / answer 마지막 답
-VISUALS = ["hero", "compare", "bars", "news", "schedule", "answer"]
+# 설명편: ask 첫 질문 / concept 설명 카드 / takeaway 마지막 한 줄 정리
+VISUALS = ["hero", "compare", "bars", "news", "schedule", "answer", "ask", "concept", "takeaway"]
 
 
 def _obj(**props) -> dict:
@@ -68,7 +69,66 @@ def say_dir(q: dict) -> str:
     return "보합" if say_pct(q) == "0.0%" else ("상승" if q["change_pct"] > 0 else "하락")
 
 
+def build_explain_message(data: dict) -> str:
+    t = data["topic"]
+    return "\n".join([f"주제: {t['term']}", f"첫 질문 예시: {t['question']}", "",
+                      "[사실] (이 내용만 사용. 숫자도 여기 있는 것만)"] + [f"- {f}" for f in t["facts"]]
+                     + ["", f"추천 해시태그: {', '.join(t.get('tags', []))}"])
+
+
+def topic_numbers(t: dict) -> set[str]:
+    ok = {str(i) for i in range(0, 13)}
+    for f in [t["term"], t["question"], *t["facts"]]:
+        for n in NUM_RE.findall(f):
+            ok |= _num_variants(float(n.replace(",", "")))
+    return ok
+
+
+def validate_explain(script: dict, data: dict, cfg: dict) -> list[str]:
+    errs, t, scenes = [], data["topic"], script["scenes"]
+    narr = " ".join(s["narration"] for s in scenes)
+    n = len(re.sub(r"\s", "", narr))
+    lo, hi = cfg["slots"][data["slot"]].get("target_chars", cfg["script"]["target_chars"])
+    if not lo * 0.85 <= n <= hi * 1.15:
+        errs.append(f"{SOFT}나레이션 분량 {n}자 (목표 {lo}~{hi}자)")
+    if n > hi * 1.6:
+        errs.append(f"나레이션이 너무 김: {n}자")
+    if not 4 <= len(scenes) <= 6:
+        errs.append(f"장면 수 {len(scenes)}개 (5개)")
+    if scenes and (scenes[0]["visual"] != "ask" or scenes[-1]["visual"] != "takeaway"):
+        errs.append("첫 장면은 ask, 마지막 장면은 takeaway")
+    for i, s in enumerate(scenes, 1):
+        if 1 < i < len(scenes) and s["visual"] != "concept":
+            errs.append(f"장면{i}: 가운데 장면은 concept")
+        if s["visual"] in ("concept", "takeaway") and not 1 <= len(s["points"]) <= 3:
+            errs.append(f"장면{i}: points 1~3개")
+        for p in s["points"]:
+            if len(p["text"]) > 30:
+                errs.append(f"{SOFT}장면{i}: 카드 문장 {len(p['text'])}자 → 30자 이내")
+        for name, limit in (("headline", 24), ("sub1", 22), ("sub2", 26)):
+            if len(s[name]) > limit:
+                errs.append(f"{SOFT}장면{i}: {name} {len(s[name])}자 → {limit}자 이내로")
+        if not s["headline"].strip():
+            errs.append(f"장면{i}: headline 이 비어 있음")
+    term = re.sub(r"[\"'·]", "", t["term"]).split()[0]
+    if term not in script["title"][:20]:
+        errs.append(f"제목 앞부분에 용어 '{t['term']}' 이(가) 나와야 함")
+    ok = topic_numbers(t)
+    texts = [script["title"], script["description"], script["cover_text"]] + [x for s in scenes for x in scene_texts(s)]
+    for x in texts:
+        for m in NUM_RE.findall(x or ""):
+            raw = m.replace(",", "")
+            if (raw.rstrip("0").rstrip(".") if "." in raw else raw) not in ok:
+                errs.append(f"[사실]에 없는 숫자 '{m}' — \"{x[:40]}\"")
+    for p in cfg.get("banned_phrases", []):
+        if any(p in (x or "") for x in texts):
+            errs.append(f"금지 표현: '{p}'")
+    return list(dict.fromkeys(errs))
+
+
 def build_user_message(data: dict, slot_cfg: dict) -> str:
+    if data.get("topic"):
+        return build_explain_message(data)
     now = dt.datetime.fromisoformat(data["fetched_at"])
     lines = [f"회차: {data['title']} — {now:%Y년 %m월 %d일}({WEEKDAY[now.weekday()]}) {now:%H:%M} 기준 (한국 시간)",
              f"이 영상은 {slot_cfg['post_at']}에 올라갑니다.", "",
@@ -79,6 +139,11 @@ def build_user_message(data: dict, slot_cfg: dict) -> str:
         lines.append(f"{q['key']} | {q['name']} | {q['group']} | {q['last_text']}{q['unit'] if q['unit'] != '%' else ''} | "
                      f"{q['change_text']} ({chg}) | "
                      f"{'금리라 %포인트로' if q['unit'] == '%' else say_pct(q) + ' ' + say_dir(q)} | {q['date']} | {q['session']}")
+    if series := slot_cfg.get("series"):
+        moved = sorted((q for q in data["quotes"] if q["name"] in series), key=lambda x: -abs(x["change_pct"]))
+        lines += ["", f"[종목 시리즈] 첫 화면 주인공(hook.key)은 이 종목 중에서 고릅니다: {', '.join(series)}",
+                  f"  (오늘 가장 크게 움직인 순서: {', '.join(q['name'] + ' ' + signed_pct(q) for q in moved)})",
+                  "  예외: 지수가 3% 이상 움직였고 시리즈 종목 누구보다 크게 움직였으면 그 지수를 주인공으로 해도 됩니다."]
     if not data.get("events"):
         qs = sorted(comparable(data), key=lambda x: -abs(x["change_pct"]))
         lines += ["", "[비교 계산값] (차이·배수는 이 표의 값만 사용. 배수가 없는 짝은 배수로 말하지 않기)"]
@@ -209,6 +274,8 @@ def check_derived(t: str, around: list[dict], head_nums: set[str]) -> list[str]:
 
 
 def validate(script: dict, data: dict, cfg: dict) -> list[str]:
+    if data.get("topic"):
+        return validate_explain(script, data, cfg)
     errs = []
     scenes, weekly = script["scenes"], bool(data.get("events"))
     qmap = {q["key"]: q for q in data["quotes"]}
@@ -267,6 +334,13 @@ def validate(script: dict, data: dict, cfg: dict) -> list[str]:
                 errs.append(f"첫 문장에 주인공 '{q['name']}' 이(가) 나와야 함")
             if q["name"] not in script["title"][:24]:
                 errs.append(f"제목 앞부분에 주인공 '{q['name']}' 이(가) 나와야 함")
+            series = cfg["slots"][data["slot"]].get("series", [])
+            if series and q["name"] not in series:
+                top = max((abs(rounded(x)) for x in data["quotes"] if x["name"] in series), default=0)
+                if not (q["group"] == "index" and abs(rounded(q)) >= 3 and abs(rounded(q)) > top):
+                    errs.append(f"주인공은 [종목 시리즈]({', '.join(series)}) 중에서 골라야 함 (지금: {q['name']})")
+            if series and q["name"] in series and not script["title"].startswith(f"{q['name']} 주가"):
+                errs.append(f"제목은 '{q['name']} 주가' 로 시작해야 함 (검색용) — 예: \"{q['name']} 주가 {signed_pct(q)}, …\"")
             if scenes and scenes[-1]["visual"] == "answer" and hk["style"] == "change" and len(scenes[-1]["keys"]) == 2 \
                     and hk["key"] not in scenes[-1]["keys"]:
                 errs.append(f"{SOFT}마지막 장면 keys 에 첫 장면 주인공({hk['key']})을 넣어 질문에 답하기")
@@ -356,6 +430,16 @@ def mock_script(data: dict) -> dict:
     word = lambda x: "올랐습니다" if rounded(x) > 0 else "내렸습니다" if rounded(x) < 0 else "보합입니다"  # noqa: E731
     say = lambda x: f"{x['name']}, {say_pct(x)} {word(x)}." if rounded(x) else f"{x['name']}, {word(x)}."  # noqa: E731
     out = {"cover_text": "", "description": "테스트용 대본입니다.", "hashtags": ["증시"], "event_labels": [], "source_ids": []}
+    if t := data.get("topic"):
+        f = t["facts"]
+        pts = lambda *xs: [{"text": x[:30], "source_id": 0} for x in xs]  # noqa: E731
+        scenes = [sc(f"{t['question']}", "ask", [], t["question"], "테스트 대본입니다.", "오늘의 용어를 풀어 봅니다."),
+                  sc("첫 번째 설명입니다.", "concept", [], "무엇일까?", "첫 번째 설명", "", pts(f[0], f[1])),
+                  sc("두 번째 설명입니다.", "concept", [], "어떻게 될까?", "두 번째 설명", "", pts(f[2])),
+                  sc("세 번째 설명입니다.", "concept", [], "알아 둘 점", "세 번째 설명", "", pts(f[3], f[-1])),
+                  sc("정리입니다.", "takeaway", [], "한 줄 정리", "정리합니다.", "", pts(f[-1]))]
+        return {"title": f"[테스트] {t['term']} | 1분 증시 용어", "hook": {"style": "none", "key": "", "base_key": ""},
+                "scenes": scenes, **out}
     ev = data.get("events", [])
     if ev:
         pick = ev[:4]
@@ -425,7 +509,11 @@ def main() -> int:
     tidy_flat(script)
     # 해시태그: 대본이 고른 것(종목·이유) 앞에, 회차별 기본 태그를 붙인다 (중복 제거, 최대 10개)
     base = slot_cfg.get("hashtags", []) + cfg.get("base_hashtags", [])
-    tags = [t.lstrip("#").replace(" ", "") for t in script.get("hashtags", []) + base]
+    hero = next((q for q in data["quotes"] if q["key"] == (script.get("hook") or {}).get("key")), None)
+    if hero and hero["name"] in slot_cfg.get("series", []):     # 종목 시리즈: '엔비디아', '엔비디아주가' 태그를 맨 앞에
+        base = [hero["name"], f"{hero['name']}주가"] + base
+    tags = [t.lstrip("#").replace(" ", "") for t in (base[:2] if hero and hero["name"] in slot_cfg.get("series", []) else [])
+            + script.get("hashtags", []) + base]
     script["hashtags"] = list(dict.fromkeys(t for t in tags if t))[:10]
     errs = validate(script, data, cfg)
     script["validation_errors"] = errs
