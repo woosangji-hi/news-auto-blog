@@ -124,7 +124,10 @@ def main() -> int:
         from shorts_data import wait_settled
 
         expect = now.date() - dt.timedelta(days=1 if slot.get("expect_date") == "yesterday" else 0)
-        state = wait_settled(settle["symbols"], expect.isoformat(), settle.get("interval_sec", 150),
+        # 화면에 나올 수 있는 한국 종목은 모두 15:30 종가가 들어올 때까지 기다린다 (현대차 12/21 동시호가 전 값 사용 사고)
+        syms = list(dict.fromkeys(settle["symbols"] + [s["sym"] for s in slot.get("symbols", [])
+                                                       if s["sym"].endswith((".KS", ".KQ"))]))
+        state = wait_settled(syms, expect.isoformat(), settle.get("interval_sec", 150),
                              settle.get("max_wait_min", 15), close_time=settle.get("close_time", ""))
         if state == "holiday" and not args.force:
             print(f"오늘({expect}) 시세가 끝까지 없어 휴장으로 보고 건너뜁니다.")
