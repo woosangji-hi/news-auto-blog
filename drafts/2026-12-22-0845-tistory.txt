@@ -1,0 +1,54 @@
+[제목]
+뉴욕증시 마감 12월 21일: 나흘 상승, 10년물 5% 돌파
+
+[태그]
+#뉴욕증시마감 #S&P500 #나스닥 #필라델피아반도체 #미국10년물금리 #원달러환율 #WTI #산타랠리
+
+[카테고리]
+오늘의 브리핑
+
+[본문]
+[대표이미지]
+
+> 2026년 12월 21일(현지) 미국 3대 지수는 모두 상승해 나흘 연속 오름세를 이어갔습니다.
+> 필라델피아 반도체지수는 하락했고, 미 국채 10년물 금리는 5.01%를 기록했습니다.
+
+## 핵심 결론
+
+간밤 미국 증시는 대형 기술주 반등에 힘입어 3대 지수가 동반 상승했습니다. 반도체 업종은 약세여서 업종별로 엇갈린 모습이었습니다.
+
+## 지수 등락
+
+[표1]
+
+S&P500은 7,349.16으로 0.66% 상승했고, 나스닥은 25,017.28로 0.52%, 다우는 49,799.83으로 0.45% 올랐습니다. 필라델피아 반도체지수는 10,125.62로 0.67% 하락했습니다.
+
+[그래프1]
+
+최근 5거래일 나스닥 종합지수는 23,106에서 25,017로 올라섰습니다.
+
+## 움직임의 배경
+
+보도에 따르면 대형 기술주 강세가 상승을 이끌었고, 연말 증시가 오르는 계절적 현상인 산타 랠리에 대한 기대도 언급되고 있습니다.
+
+반도체 지수 약세는 미국이 중국에 대한 AI 반도체 수출 규제를 강화했다는 소식과 함께 거론됩니다. 규제의 세부 내용은 원문 확인이 어려워 다루지 않았습니다.
+
+## 금리·환율·유가
+
+미 국채 10년물 금리는 4.98%에서 5.01%로 올라 5%선을 넘었습니다. 원·달러 환율은 1,332.24원으로 전 거래일보다 6.56원 내렸고, WTI 유가는 배럴당 81.76달러로 0.51달러 올랐습니다.
+
+## 오늘 확인할 점
+
+국내 증시에서는 반도체 수출 규제 소식의 영향과 환율 하락 흐름이 이어지는지를 확인할 필요가 있습니다. 금리가 5%대에 머무는 점도 변수입니다.
+
+## 정리
+
+- 미국 3대 지수 나흘 연속 상승, 반도체지수만 하락
+- 10년물 금리 5.01%, 환율 1,332.24원
+- 국내 증시는 반도체 규제 영향 확인 필요
+
+[출처]
+- 연합뉴스, 뉴욕증시 나흘 연속 상승 관련 종합 기사, https://news.google.com/rss/articles/CBMiW0FVX3lxTE5obzZ5azdqSGh0bjd0aGZLUUJsUThYWG1Gb1MzN0w4N1ZLelFMNTBLeXNoeWZ6RWRtSk5DYy10TnBoYTZQQmQ2VXh4dUVTMmxKWEpYdGJNQjRObjDSAWBBVV95cUxQaXdfRTFxdVVoLUZyMlVYRHpUQWVTNzEwNTl1NjhqbDZxQUF2S1BuQ21Pald0U3luQTJhMDhkZ1N3T1BRenNvMEUwNjA4UGZDYWEtcmdmNHM1OFpMdWMyb2Q?oc=5
+- 뉴스핌, 채권·외환 10년물 금리 관련 기사, https://news.google.com/rss/articles/CBMiXEFVX3lxTE96TmQ2QjRiSEprQXlscTF2TlhMYTJEV284M2NxV0R2QTg1ekpzUE1YbG5IWHdJSHc2ZXV3YzNvZ0JLbjhBc1VUVVN5Sm90Q0E3WlVLOFBHNFJIdnhy?oc=5
+- 연합뉴스, 마켓뷰 미국 대중 반도체 수출규제, https://www.yna.co.kr/view/AKR20261222024300008
+- 시세: Yahoo Finance
