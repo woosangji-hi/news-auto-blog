@@ -22,6 +22,7 @@ on:
         default: ""
 
 permissions:
+  actions: write
   contents: write
   pages: write
   id-token: write
@@ -132,6 +133,31 @@ jobs:
           curl -s -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "text=⚠️ [$SLOT 회차] $(date '+%m/%d %H:%M') 글 만들기에 실패해서 이번 회차는 안 갑니다. 이유: $REASON · 기록: $RUN_URL"
+
+  # 이 회차가 끝나면(성공·실패 무관) 다음 회차 타이머를 바로 켠다 — GitHub 예약(cron)이 몇 시간씩 늦게 시작해서.
+  # brief → 같은 날 noon, noon → 같은 날 evening, evening → 다음 날 brief (다음 날이 일요일이면 noon)
+  next:
+    needs: generate
+    if: always() && inputs.dry_run != true && startsWith(inputs.tag, '20')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: Asia/Seoul
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SLOT: ${{ inputs.slot }}
+      DAY: ${{ inputs.tag }}
+    steps:
+      - name: Start next slot timer
+        run: |
+          case "$SLOT" in
+            brief) next=noon; d="$DAY" ;;
+            noon)  next=evening; d="$DAY" ;;
+            evening) d=$(date -d "$DAY +1 day" +%F); next=brief; [ "$(date -d "$d" +%u)" = 7 ] && next=noon ;;
+            *) echo "자동 회차 아님"; exit 0 ;;
+          esac
+          gh workflow run timer.yml -f slot="$next" -f mode=wait -f date="$d" -f dry_run=false
+          echo "다음 회차 타이머 켬: $next $d"
 
   # GITHUB_TOKEN으로 한 push는 다른 워크플로를 깨우지 않으므로 여기서 바로 배포
   deploy:

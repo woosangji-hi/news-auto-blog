@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 import os
 import re
 import sys
@@ -65,11 +66,26 @@ def main() -> int:
         return 0
     api = f"https://api.telegram.org/bot{token}"
 
+    def post(url: str, **kw):
+        """연결이 잠깐 끊기거나 텔레그램이 바쁘면(429·5xx) 몇 초 뒤 다시 보낸다 (최대 4번)"""
+        for attempt in range(4):
+            try:
+                r = requests.post(url, **kw)
+                if r.status_code == 429 or r.status_code >= 500:
+                    raise requests.HTTPError(f"HTTP {r.status_code}")
+                r.raise_for_status()
+                return r
+            except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as ex:
+                if attempt == 3 or (isinstance(ex, requests.HTTPError) and ex.response is not None
+                                    and ex.response.status_code < 500 and ex.response.status_code != 429):
+                    raise
+                print(f"[notify] 전송 실패({ex.__class__.__name__}) → {3 * (attempt + 1)}초 뒤 다시 시도", flush=True)
+                time.sleep(3 * (attempt + 1))
+
     def send(text: str):
         if not text.strip():
             return
-        requests.post(f"{api}/sendMessage", data={"chat_id": chat, "text": text, "disable_web_page_preview": "true"},
-                      timeout=20).raise_for_status()
+        post(f"{api}/sendMessage", data={"chat_id": chat, "text": text, "disable_web_page_preview": "true"}, timeout=20)
 
     if args.notice:
         send(args.notice)
@@ -99,9 +115,8 @@ def main() -> int:
                     p.stem.replace("chart-", "그래프").replace("table-", "표")
                 media.append({"type": "photo", "media": f"attach://{key}", "caption": cap})
                 files[key] = (p.name, p.read_bytes(), "image/png")
-            requests.post(f"{api}/sendMediaGroup",
-                          data={"chat_id": chat, "media": json.dumps(media, ensure_ascii=False)},
-                          files=files, timeout=60).raise_for_status()
+            post(f"{api}/sendMediaGroup", data={"chat_id": chat, "media": json.dumps(media, ensure_ascii=False)},
+                 files=files, timeout=60)
     print(f"[notify] 텔레그램 전송 완료: {args.file}")
     return 0
 
