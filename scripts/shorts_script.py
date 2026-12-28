@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shorts_extras as extras  # noqa: E402
 from common import KST, ROOT, load_yaml  # noqa: E402
 from shorts_calc import diff_pp, ratio, rounded, signed_pct  # noqa: E402
 
@@ -508,6 +509,7 @@ def main() -> int:
                           + "\n- ".join(errs)}]
     tidy_flat(script)
     # 해시태그: 대본이 고른 것(종목·이유) 앞에, 회차별 기본 태그를 붙인다 (중복 제거, 최대 10개)
+    raw_tags = list(script.get("hashtags", []))
     base = slot_cfg.get("hashtags", []) + cfg.get("base_hashtags", [])
     hero = next((q for q in data["quotes"] if q["key"] == (script.get("hook") or {}).get("key")), None)
     if hero and hero["name"] in slot_cfg.get("series", []):     # 종목 시리즈: '엔비디아', '엔비디아주가' 태그를 맨 앞에
@@ -517,6 +519,12 @@ def main() -> int:
     script["hashtags"] = list(dict.fromkeys(t for t in tags if t))[:10]
     errs = validate(script, data, cfg)
     script["validation_errors"] = errs
+    # 검사를 통과한 대본에 공통 요소를 붙인다: 설명란 첫 줄, 태그, 해시태그 3~5개, 엔딩 장면
+    now = dt.datetime.fromisoformat(data["fetched_at"])
+    script["slot"] = data["slot"]
+    script["seo_line"], script["tags"] = extras.search_text(data, {**script, "hashtags": raw_tags}, cfg)
+    script["hashtags"] = extras.hashtags(data, {**script, "hashtags": raw_tags}, cfg)
+    script["scenes"].append(extras.ending(cfg, data["slot"], now))
     script["usage"] = usages
     script["cost_usd"] = round(sum(cost_of(u) for u in usages), 4)
     script["created_at"] = dt.datetime.now(KST).isoformat()
