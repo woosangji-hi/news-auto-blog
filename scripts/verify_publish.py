@@ -63,7 +63,8 @@ def check(path: Path, posts: list) -> dict:
         row["problems"].append("발행된 글을 찾지 못함 (아직 안 올렸거나 제목이 다름)")
         return row
     row.update(url=p["url"], published=p["published"], thumbnail=(p["images"] or [""])[0])
-    if p["category"] and p["category"] != meta["category"]:
+    ok = [meta["category"], *settings().get("moved_categories", {}).get(meta["category"], [])]
+    if p["category"] and p["category"] not in ok:
         row["problems"].append(f"카테고리가 다름: 지정 '{meta['category']}' / 실제 '{p['category']}'")
     if not p["images"]:
         row["problems"].append("목록 썸네일 없음 → 글 수정에서 맨 위 그림을 [대표]로 지정")

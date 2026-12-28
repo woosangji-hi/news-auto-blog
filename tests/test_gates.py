@@ -117,6 +117,14 @@ class Verify(unittest.TestCase):
         self.assertIn("카테고리가 다름", rows["1135"]["problems"][0])
         self.assertIn("찾지 못함", rows["1635"]["problems"][0])
 
+    def test_moved_category_is_ok(self):
+        """'일상'으로 나간 예전 글을 '생활'로 옮겨도 문제로 보지 않는다"""
+        title = g.draft_meta(ROOT / "drafts/2026-12-28-1635-naver.txt")["title"]
+        post = {"title": title, "url": "u", "published": "", "images": ["https://x.pstatic.net/a"], "tag_raw": "a", "text": ""}
+        path = ROOT / "drafts/2026-12-28-1635-naver.txt"
+        self.assertNotIn("카테고리", " ".join(v.check(path, [{**post, "category": "생활"}])["problems"]))
+        self.assertIn("카테고리", " ".join(v.check(path, [{**post, "category": "경제"}])["problems"]))
+
 
 if __name__ == "__main__":
     unittest.main()

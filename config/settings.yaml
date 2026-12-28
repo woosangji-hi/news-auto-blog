@@ -11,6 +11,10 @@ brand:
   youtube: https://www.youtube.com/@오늘의시황-i7n
   naver_rss: https://rss.blog.naver.com/economylife_ws.xml   # 발행 후 검증(verify_publish.py)이 읽는 주소
   tistory: https://economylife-ws.tistory.com   # 관련 글 링크용 발행 목록
+# 2026-12-28 네이버 카테고리를 경제·오늘의 브리핑·생활 3개로 정리. 예전 글 확인 때 새 이름도 맞는 것으로 본다
+moved_categories:
+  일상: [생활]
+  시사: [경제, 생활]
 site_post: false            # true 로 바꾸면 자체 사이트(GitHub Pages)에도 별도 글을 자동 발행
 slots:
   brief:                    # 08:10 오늘의 브리핑 (간밤 미국 증시, 월요일엔 이번 주 주요 일정 추가)
@@ -32,14 +36,14 @@ slots:
     outputs:
       - {platform: naver, category: 경제}
       - {platform: tistory, category: 경제}
-  evening:                  # 17:10 정보글 (생활 — 네이버 카테고리 '일상', 지어낸 개인 경험 금지)
+  evening:                  # 17:10 정보글 (생활 — 네이버 카테고리 '생활', 티스토리는 '일상', 지어낸 개인 경험 금지)
     hours: [16, 24]
     send_at: "17:10"
     kind: info
     theme: info_life
     sources: config/sources.yaml
     outputs:
-      - {platform: naver, category: 일상}
+      - {platform: naver, category: 생활}
       - {platform: tistory, category: 일상}
 
 # 플랫폼·글 종류별 분량 (공백 제외 글자 수)
