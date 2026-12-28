@@ -565,7 +565,7 @@ def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> 
             body += "\n" + frag
     links = related.pick(draft["title"], draft["tags"], draft["category"], platform)
     body = insert_related(body, links)
-    print(f"[kit] 관련 글 링크 {len(links)}개" + ("" if links else " — 발행 목록이 아직 없음 (네이버: verify-publish 를 한 번 실행)"))
+    print(f"[kit] 관련 글 링크 {len(links)}개" + ("" if links else " — 맞는 글이 없음" if related.load_index(platform) else " — 발행 목록이 아직 없음 (네이버: verify-publish 를 한 번 실행)"))
     # 본문 끝: 출처 + 이웃추가/구독 배너 → [본문 한 번에 복사] 한 번으로 모두 붙게
     body += "\n" + sources_html(draft["sources"])
     make_outro(out_dir / "outro.png", platform, brand, bcfg.get("tagline", ""))

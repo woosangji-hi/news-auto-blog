@@ -37,6 +37,7 @@ SLOT_TITLE = {"brief": "08시 오늘의 브리핑", "noon": "12시 정보글(경
 
 TOPIC_RULES = {
     "us_brief": "- 제목은 '핵심 이슈 키워드 + 실제 마감 날짜': 예) 뉴욕증시 반도체 급락 이유, 12월 28일 마감 (날짜는 시세 파일의 마감일)\n"
+                "  제목의 이슈는 **그 마감일에 실제로 있었던 일**이어야 한다. 마감 뒤에 나온 소식·선물 움직임은 본문에서만 다룬다.\n"
                 "- 간밤 미국 증시 마감을 다룬다. 시세 파일 숫자를 중심으로, 기사에서 움직임의 이유를 찾는다.",
     "시사": "- 오늘 올라온 정책·제도·사회 이슈 중 생활 영향이 큰 것 1~2개를 고른다 (사건사고·정치 공방 제외).",
     "경제": "- 금리·물가·환율·부동산·기업·고용 중 오늘 가장 중요한 경제 이슈 1~2개를 고른다.",
@@ -213,7 +214,7 @@ def main() -> int:
         draft_list += f"\n- `{post_rel}` — 자체 사이트 글 (CLAUDE.md 사이트 글 형식, date: {now:%Y-%m-%d %H:%M:00 +0900})"
     if kind == "us_brief":
         # 주간 일정 글은 제목 규칙이 다르므로 마감 제목 지시를 뺀다
-        topic_rule = TOPIC_RULES["us_brief"].split("\n", 1)[1] if schedule_only else TOPIC_RULES["us_brief"]
+        topic_rule = TOPIC_RULES["us_brief"].split("\n", 2)[2] if schedule_only else TOPIC_RULES["us_brief"]
     elif kind == "info":
         topic_rule = TOPIC_RULES[slot["theme"]].replace("{{EVERGREEN}}", evergreen_list(stamp))
     else:

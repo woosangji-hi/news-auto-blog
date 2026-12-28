@@ -307,6 +307,7 @@ def main() -> int:
     mp = Path(args.batch).with_name(Path(args.batch).stem + "-market.json")
     md = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
     basis = next((i["date"] for i in md.get("items", []) if i["symbol"] == "^GSPC"), "")
+    moves = {i["symbol"]: i.get("change_pct") for i in md.get("items", [])}
     bodies = {}
     for spec in args.draft:
         path_s, category, kind = spec.split("|")
@@ -319,6 +320,9 @@ def main() -> int:
         rep.warnings += [f"[시각자료] {w}" for w in vis.warnings]
         if raw:
             quality_gates(rep, path, raw, src, kind)
+            if kind == "us_brief" and args.theme != "schedule":  # 사실 문제라 끝까지 차단
+                for e in seo.brief_direction(gates.draft_meta(path)["title"], moves):
+                    rep.err(e)
             platform = "tistory" if path.stem.endswith("tistory") else "naver"
             for e in seo.check(raw, kind, args.theme, platform, path.stem[:15], basis):
                 (rep.warn if args.final else rep.err)(f"[검색·형식] {e}")

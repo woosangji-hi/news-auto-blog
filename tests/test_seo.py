@@ -57,6 +57,13 @@ class Title(unittest.TestCase):
         self.assertIn("브리핑 제목은", title("뉴욕증시 3대 지수 상승, 반도체만 밀렸어요", ["뉴욕증시"], "us_brief"))
         self.assertEqual(title("이번 주 경제 일정: FOMC 의사록 (12/28~1/2)", ["이번주경제일정"], "us_brief", "schedule"), "")
 
+    def test_brief_direction(self):
+        up = {"^GSPC": 0.71, "^IXIC": 0.63, "^DJI": 0.86, "^SOX": -0.9}
+        self.assertTrue(seo.brief_direction("뉴욕증시 쿠바 공습 선물 급락, 12월 24일 마감", up))
+        self.assertTrue(seo.brief_direction("뉴욕증시 급락 이유, 12월 24일 마감", up))
+        self.assertFalse(seo.brief_direction("뉴욕증시 반도체 하락 이유, 12월 24일 마감", up))
+        self.assertFalse(seo.brief_direction("뉴욕증시 3대 지수 상승, 12월 24일 마감", up))
+
     def test_rules(self):
         self.assertIn("꼬리말", title("청약통장 담보대출 한도, 신청 전 확인할 것", ["청약통장"]))
         self.assertIn("앞쪽에", title("급전 필요할 때 1월부터 바뀌는 신청 방법과 청약통장", ["청약통장"]))

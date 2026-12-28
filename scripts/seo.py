@@ -37,6 +37,22 @@ def _covers(keyword: str, text: str, need: float = 0.6) -> bool:
     return bool(a) and len(a & b) / len(a) >= need
 
 
+def brief_direction(title: str, moves: dict) -> list[str]:
+    """브리핑 제목의 오름·내림이 그 마감일 실제 등락과 맞는지. moves: {'^GSPC': 0.71, ...}"""
+    out = []
+    if "선물" in title:
+        out.append("마감 제목에 '선물' 금지 → 선물은 마감 뒤의 일이라 날짜와 어긋남. 그 마감일에 일어난 일로 쓰기")
+    down, up = re.search(r"급락|하락|폭락|밀린|내린", title), re.search(r"급등|상승|반등|오른|뛴", title)
+    if bool(down) == bool(up) or not moves:  # 둘 다 있거나(혼조) 없으면 판단하지 않음
+        return out
+    names = {"반도체": ["^SOX"], "나스닥": ["^IXIC"], "다우": ["^DJI"], "S&P": ["^GSPC"], "SP500": ["^GSPC"]}
+    syms = next((v for k, v in names.items() if k in title), ["^GSPC", "^IXIC", "^DJI"])
+    vals = [moves[s] for s in syms if moves.get(s) is not None]
+    if vals and (all(v > 0 for v in vals) if down else all(v < 0 for v in vals)):
+        out.append(f"제목은 '{(down or up).group(0)}'인데 그날 실제 등락은 {', '.join(f'{v:+.2f}%' for v in vals)}")
+    return out
+
+
 def check_title(title: str, tags: list, kind: str, theme: str, basis: str, today: str, recent: list) -> list[str]:
     out = []
     n = len(title)
