@@ -44,11 +44,18 @@ class Numbers(unittest.TestCase):
 
     def test_aggregate_needs_scope(self):
         body = "청약통장 담보대출은 5900억원 가까이 돼요."
-        fact = {"value": "5900억원", "target": "5대 은행 잔액", "scope": "전체 규모", "source": LINK, "quote": "5900억"}
+        fact = {"value": "5900억원", "target": "5대 은행 잔액", "scope": "전체 규모", "source": LINK, "quote": "5대 은행 마통 잔액 5900억"}
         self.assertTrue(numbers(body, "마통 5900억 육박"))
         self.assertTrue(numbers(body, "마통 5900억 육박", [fact]), "본문에 누구 값인지 없으면 차단")
         self.assertFalse(numbers("5대 은행 잔액을 합치면 5900억원 가까이 돼요.", "마통 5900억 육박", [fact]))
         self.assertTrue(numbers("5대 은행 잔액은 5900억원", "5900억", [{**fact, "scope": "1인·1건 기준"}]))
+
+    def test_quote_must_hold_the_number(self):
+        fact = {"value": "250만원", "target": "기본공제", "scope": "일정·기준", "source": LINK, "quote": "29일까지 매도해야"}
+        self.assertTrue(numbers("기본공제는 250만원이에요.", "공제 250만원", [fact]))
+        self.assertFalse(numbers("기본공제는 250만원이에요.", "공제 250만원", [{**fact, "quote": "기본공제 250만원"}]))
+        big = {"value": "5900억원", "target": "5대 은행 잔액", "scope": "전체 규모", "source": LINK, "quote": "5900억 육박"}
+        self.assertTrue(numbers("5대 은행 잔액은 5900억원이에요.", "5900억", [big]), "인용문에 누구 값인지 없으면 차단")
 
     def test_calculation_example(self):
         fact = {"value": "75만원", "target": "이자", "scope": "계산 예시", "formula": "1억×0.75%"}

@@ -218,6 +218,14 @@ def check_numbers(body: str, tables_text: str, sources_part: str, facts: list, s
                 errs.append(f"수치 근거 {name}: 계산 예시는 formula(계산식)가 필요")
         elif link not in ("market", "calendar") and norm_url(link) not in listed:
             errs.append(f"수치 근거 {name}: 출처가 [출처] 목록에 없음 ({link[:60]})")
+        elif link not in ("market", "calendar"):
+            # 인용문이 그 수치의 것이어야 한다 (다른 문장을 붙여 두면 범위를 확인할 수 없음)
+            quote = str(f.get("quote", ""))
+            units = [n for n in nums if n["kind"]]
+            if any(not _match(n, _all_values(quote)) for n in units):
+                errs.append(f"수치 근거 {name}: quote 에 그 숫자가 없음 → 숫자가 나온 원문 문장을 옮겨 적어야 함")
+            elif any(is_aggregate(n) for n in units) and not _mentions(str(f.get("target", "")), quote):
+                errs.append(f"수치 근거 {name}: quote 에 '{f.get('target')}' 이 없어 누구의 숫자인지 확인 안 됨")
 
     paras = [p for p in re.split(r"\n\s*\n", body) if p.strip()]
     blocks = []  # (글, 앞 문단까지 포함한 문맥)
