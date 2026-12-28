@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import time
 
 import requests
 
@@ -30,7 +31,12 @@ def token() -> tuple[str, set[str]]:
 
 
 def call(access: str, method: str, url: str, **kw) -> dict:
-    r = requests.request(method, url, headers={"Authorization": f"Bearer {access}"}, timeout=30, **kw)
+    for i in range(4 if method == "GET" else 1):      # 읽기만 다시 시도 (쓰기는 두 번 될 수 있어 부르는 쪽이 확인 후 재시도)
+        if i:
+            time.sleep(3 * i)
+        r = requests.request(method, url, headers={"Authorization": f"Bearer {access}"}, timeout=30, **kw)
+        if r.status_code < 500 and r.status_code != 429:
+            break
     if r.status_code != 200:
         raise RuntimeError(f"{url.rsplit('/', 1)[-1]} {r.status_code}: {r.text[:300]}")
     return r.json()
