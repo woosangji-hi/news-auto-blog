@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gates  # noqa: E402
 import seo  # noqa: E402
+import stats  # noqa: E402
 from common import KST, ROOT, load_yaml, settings  # noqa: E402
 
 try:  # 로컬 실행 시 .env 자동 로드 (없어도 됨)
@@ -143,6 +144,23 @@ def main() -> int:
     raw_dir.mkdir(parents=True, exist_ok=True)
     batch = raw_dir / f"{stamp}.json"
 
+    # 성과 기록: 텔레그램 답장을 읽어 저장하고, 월요일 12시에는 지난주 리포트를 만든다 (실패해도 글 발행은 계속)
+    stat_msgs = []
+    if not args.dry_run:
+        try:
+            stats.sync_posts()
+            notes = stats.take_notes()
+            if notes:
+                stat_msgs.append(["--notice", "✅ 기록했어요\n" + "\n".join(notes)])
+            if slot_name == "noon" and now.weekday() == 0:
+                stat_msgs.append(["--notice", stats.save_weekly(now.date())])
+            if slot_name == ("noon" if now.weekday() == 6 else "brief"):  # 그날 첫 회차 (일요일은 브리핑이 쉼)
+                stat_msgs.append(["--notice", stats.ASK])
+            for m in stat_msgs:
+                print("[성과 안내]", m[1])
+        except Exception as ex:
+            print(f"[WARN] 성과 기록 실패: {ex.__class__.__name__}: {ex}")
+
     # 0) 증시 마감 재탕 방지: 이미 다룬 마감일이면 월요일은 '이번 주 일정' 글로, 다른 날은 에버그린 정보글로 바꾼다
     market, basis, schedule_only = None, "", False
     calendar = None
@@ -247,6 +265,7 @@ def main() -> int:
         "MARKET_LINE": market_line,
         "RECENT_TITLES": recent_titles(40 if kind == "info" else 8) + (blocked_topics(stamp) if kind == "info" else ""),
         "TOPIC_RULE": topic_rule,
+        "WEEKLY": stats.guidance() if kind == "info" else "",
         "DRAFT_LIST": draft_list,
         # 글자 수를 공백 포함으로 세어 짧게 쓰는 일이 잦아, 지시는 통과 기준보다 30% 넉넉하게 준다
         "MIN_CHARS": int(limits.get("min_chars", 800) * (1.3 if kind == "info" else 1)),
@@ -375,6 +394,10 @@ def main() -> int:
     # 4) 사용한 기사 기록 (다음 회차 중복 방지)
     run([PY, "scripts/collect.py", "mark", "--batch", batch])
 
+    try:
+        stats.sync_posts({Path(rel).stem: "brief" if kind == "us_brief" else theme or "info_money" for rel, _p, _c in passed})
+    except Exception as ex:
+        print(f"[WARN] 글 기록 실패: {ex.__class__.__name__}: {ex}")
     run([PY, "scripts/related.py", "--update-tistory"])  # 관련 글 링크용 발행 목록
 
     # 5) 복붙 키트 + 6) 알림 (--outbox 를 주면 바로 보내지 않고 목록만 남김 → send.py 가 정해진 시각에 전송)
@@ -403,6 +426,7 @@ def main() -> int:
         for p in seo.pillars_due(now.date()):
             messages.append(["--notice", f"🔁 대표 글 갱신할 때: '{p['name']}' (마지막 갱신 {p['updated']}). 새 글을 올리지 말고 "
                                          "기존 글의 수익률·분배율·세금 숫자를 새로 고쳐 주세요. 고친 뒤 config/pillars.yaml 의 updated 를 바꾸면 알림이 멈춥니다."])
+    messages += stat_msgs
     if args.outbox:
         Path(args.outbox).write_text(json.dumps({"send_at": send_at_iso, "messages": messages}, ensure_ascii=False),
                                      encoding="utf-8")
