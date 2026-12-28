@@ -218,6 +218,7 @@ def attempt() -> int:
         uploaded = run(["scripts/shorts_upload.py", "--dir", out]) == 0
         if uploaded:  # 예비 실행이 같은 회차를 또 올리지 않도록 표식 (워크플로가 이 이름으로 아티팩트를 남김)
             leave_marker(key)
+            run(["scripts/shorts_log.py", "--dir", out, "--target", target.isoformat()])   # 실패해도 발행엔 영향 없음
 
     print(f"완료 ({'업로드함' if uploaded else '업로드 안 함'}) → {out.relative_to(ROOT)}")
     if not args.no_upload and not uploaded:

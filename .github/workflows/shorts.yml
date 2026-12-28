@@ -25,7 +25,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write # 실험 기록을 shorts-log 브랜치에 저장
   actions: read   # 이미 올린 회차인지(아티팩트 표식) 확인용
 
 # 같은 회차 업로드는 한 줄로 서서 차례로 실행 (뒤의 것은 표식을 보고 건너뜀)
@@ -75,7 +75,7 @@ jobs:
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           SHORTS_STOP: ${{ vars.SHORTS_STOP }}
           RUN_DATE: ${{ inputs.date }}
-          GITHUB_TOKEN: ${{ github.token }}   # 이미 올린 회차 확인용 (읽기 전용)
+          GITHUB_TOKEN: ${{ github.token }}   # 이미 올린 회차 확인, 실험 기록 저장
         run: |
           # 업로드를 켜면 만들기 시작 시각까지 대기 → 정각 업로드, 끄면 영상만 바로
           ARGS="--slot ${{ inputs.slot || 'auto' }}"
