@@ -20,7 +20,7 @@ goal:
   visitors_per_day: 500
   search_posts_now: 50        # 2026-12-28 기준 브리핑을 뺀 글 (경제 26 + 시사 8 + 일상 16)
   search_posts_per_week: 14   # 12시 7편 + 17시 7편
-  evergreen_per_week: 3       # 화·목·토
+  evergreen_per_week: 7       # 12시 매일
   evergreen_options: [3, 7, 10]
   horizons_weeks: [13, 26, 52]
   timely_life_weeks: 8        # 가정: 기한형 글이 검색에서 살아 있는 기간
@@ -41,7 +41,7 @@ slots:
     send_at: "12:10"
     kind: info
     theme: info_money
-    evergreen_weekdays: [1, 3, 5]   # 화·목·토 12시는 에버그린 글 (주제: config/evergreen.yaml) = 주 3편
+    evergreen_weekdays: [0, 1, 2, 3, 4, 5, 6]   # 12시는 매일 에버그린 글 (주제: config/evergreen.yaml)
     sources: config/sources.yaml
     outputs:
       - {platform: naver, category: 경제}

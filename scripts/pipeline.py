@@ -426,6 +426,10 @@ def main() -> int:
         for p in seo.pillars_due(now.date()):
             messages.append(["--notice", f"🔁 대표 글 갱신할 때: '{p['name']}' (마지막 갱신 {p['updated']}). 새 글을 올리지 말고 "
                                          "기존 글의 수익률·분배율·세금 숫자를 새로 고쳐 주세요. 고친 뒤 config/pillars.yaml 의 updated 를 바꾸면 알림이 멈춥니다."])
+    if slot_name == "noon" and now.weekday() == 0 and slot.get("theme") == "evergreen":
+        left = len(seo.evergreen_topics(stamp, 999))
+        if left < 10:
+            messages.append(["--notice", f"📚 에버그린 주제가 {left}개 남았습니다. config/evergreen.yaml 에 주제를 더해 주세요 (Claude에게 '주제 늘려줘' 라고 하면 됩니다)."])
     messages += stat_msgs
     if args.outbox:
         Path(args.outbox).write_text(json.dumps({"send_at": send_at_iso, "messages": messages}, ensure_ascii=False),

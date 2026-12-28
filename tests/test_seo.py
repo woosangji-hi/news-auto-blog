@@ -92,6 +92,13 @@ class Evergreen(unittest.TestCase):
         self.assertTrue(any("연납" in t for t in titles))
         self.assertFalse(any("재산세" in t for t in titles))
 
+    def test_pool_is_valid_and_big_enough(self):
+        ts = seo.load_yaml(ROOT / "config" / "evergreen.yaml")["topics"]
+        self.assertEqual(len({t["title"] for t in ts}), len(ts))
+        for t in ts:  # match 가 자기 제목·짧은 말을 잘못 잡지 않게
+            self.assertTrue(t["match"] and all(len(str(k)) >= 3 for k in t["match"]), t["title"])
+        self.assertGreater(len(seo.evergreen_topics("2026-12-29-1135", 999)), 60)
+
     def test_pillar_due(self):
         self.assertFalse(seo.pillars_due(dt.date(2026, 12, 28)))
         self.assertTrue(seo.pillars_due(dt.date(2027, 3, 1)))

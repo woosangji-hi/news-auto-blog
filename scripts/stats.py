@@ -286,7 +286,7 @@ def weekly(today: dt.date) -> tuple[str, str]:
         guide.append("제목 짜임은 이 글들을 참고한다: " + " / ".join(r["title"] for r in top))
     else:
         out.append(f"글별 반응 기록 {len(seen)}편 (6편부터 다음 주 주제에 반영)")
-    out.append("다음 주: " + (guide[0] if guide else "기존 계획대로 (화·목·토 에버그린, 저녁은 기한이 있는 글)"))
+    out.append("다음 주: " + (guide[0] if guide else "기존 계획대로 (12시 에버그린, 저녁은 기한이 있는 글)"))
     out.append(goal_text(today, short=True))
     return "\n".join(out), "\n".join(f"- {x}" for x in guide)
 
