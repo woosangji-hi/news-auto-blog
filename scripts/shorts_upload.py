@@ -24,6 +24,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shorts_yt as yt  # noqa: E402
 from common import KST, ROOT, load_yaml  # noqa: E402
 
 try:
@@ -43,24 +44,27 @@ def env(name: str) -> str:
 
 def caption(script: dict, cfg: dict, limit: int = 2000) -> str:
     tags = " ".join("#" + t.lstrip("#").replace(" ", "") for t in script.get("hashtags", []))
-    text = f"{script['title']}\n\n{script.get('description', '')}\n\n{cfg.get('disclaimer', '')}\n\n{tags}"
+    head = "\n".join(x for x in (script.get("seo_line") or script["title"], script.get("description", "")) if x)
+    more = f"\n\n{script['playlist_line']}" if script.get("playlist_line") else ""
+    text = f"{head}{more}\n\n{cfg.get('disclaimer', '')}\n\n{tags}"
     return text[:limit]
 
 
 # ── 유튜브 ────────────────────────────────────────────
 def youtube(video: Path, script: dict, cfg: dict, privacy: str | None) -> dict:
     c = cfg["upload"]["youtube"]
-    tok = requests.post("https://oauth2.googleapis.com/token", data={
-        "client_id": env("YT_CLIENT_ID"), "client_secret": env("YT_CLIENT_SECRET"),
-        "refresh_token": env("YT_REFRESH_TOKEN"), "grant_type": "refresh_token"}, timeout=30)
-    if tok.status_code != 200:
-        raise RuntimeError(f"유튜브 토큰 갱신 실패 {tok.status_code}: {tok.text[:300]} "
-                           "(OAuth 동의화면이 '테스트' 상태면 7일마다 만료 → '프로덕션'으로 바꾸고 다시 발급)")
-    access = tok.json()["access_token"]
+    access, scopes = yt.token()
+    name = cfg["slots"].get(script.get("slot"), {}).get("playlist")
+    if name and yt.S_MANAGE in scopes:       # 설명란에 같은 회차 모음 링크. 실패해도 업로드는 계속
+        try:
+            pid = yt.playlist_id(access, name, cfg["playlist_description"])
+            script = {**script, "playlist_line": f"{name} 모아 보기: https://www.youtube.com/playlist?list={pid}"}
+        except Exception as ex:
+            print(f"[재생목록 링크 생략] {ex}")
     title = script["title"][:90] + " #shorts"
     body = {
         "snippet": {"title": title, "description": caption(script, cfg, 4800),
-                    "tags": [t.lstrip("#") for t in script.get("hashtags", [])][:15],
+                    "tags": (script.get("tags") or [t.lstrip("#") for t in script.get("hashtags", [])])[:15],
                     "categoryId": c.get("category_id", "25"), "defaultLanguage": "ko", "defaultAudioLanguage": "ko"},
         "status": {"privacyStatus": privacy or c.get("privacy", "public"),
                    "selfDeclaredMadeForKids": bool(c.get("made_for_kids", False)),

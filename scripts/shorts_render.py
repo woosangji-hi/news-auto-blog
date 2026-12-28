@@ -573,6 +573,21 @@ def scene_takeaway(img, c: Ctx, s: dict):
     return None, 0
 
 
+def scene_end(img, c: Ctx, s: dict):
+    """엔딩 2초: 다음 편 시각과 이름을 크게, 아래에 구독 이유."""
+    d = ImageDraw.Draw(img)
+    d.text((L, 560), "다음 편", font=ko(60, False), fill=GREY, anchor="lm")
+    d.text((L, 700), s["headline"], font=fit(d, s["headline"], ko, 150, R - L, 90), fill=WHITE, anchor="lm")
+    d.text((L, 860), s["sub1"], font=fit(d, s["sub1"], ko, 104, R - L, 70), fill=c.accent, anchor="lm")
+    size = 62
+    lines = balance(d, s["sub2"], ko(size), R - L - 90)[:2]
+    d.rounded_rectangle([L, 1010, R, 1010 + 90 + 84 * len(lines)], radius=16, fill=PANEL)
+    d.rounded_rectangle([L, 1010, L + 10, 1010 + 90 + 84 * len(lines)], radius=5, fill=c.accent)
+    for i, ln in enumerate(lines):
+        d.text((L + 48, 1097 + i * 84), ln, font=ko(size), fill=WHITE, anchor="lm")
+    return None, 0
+
+
 # ── 음성 ───────────────────────────────────────────────
 def load_pcm(path: Path) -> bytes:
     """어떤 WAV 든 24kHz 모노 16bit PCM 으로 맞춘다."""
@@ -583,8 +598,8 @@ def load_pcm(path: Path) -> bytes:
 
 def build_scene(c: Ctx, s: dict, prev: dict | None):
     img = c.bg.copy()
-    draw_frame(img, c, s)
     v = s["visual"]
+    draw_frame(img, c, {} if v == "end" else s)
     if v == "hero":
         anim, end = scene_hero(img, c, s)
     elif v == "compare":
@@ -601,6 +616,8 @@ def build_scene(c: Ctx, s: dict, prev: dict | None):
         anim, end = scene_concept(img, c, s)
     elif v == "takeaway":
         anim, end = scene_takeaway(img, c, s)
+    elif v == "end":
+        anim, end = scene_end(img, c, s)
     else:
         anim, end = scene_answer(img, c, s)
     return img, anim, end
@@ -625,10 +642,13 @@ def main() -> int:
     # 장면 길이: 말 + 숨 고르기, 너무 짧으면 읽을 시간만큼 늘린다. 마지막 결론은 더 오래 둔다.
     pcm, counts = b"", []
     for i in range(n):
-        last = i == n - 1
+        has_end = scenes[-1]["visual"] == "end"
+        last = i == n - 1 - has_end              # 결론 장면 (엔딩이 있으면 그 앞)
         p = load_pcm(base / "audio" / f"scene-{i + 1:02d}.wav")
         sec = max(len(p) / 2 / RATE + (vcfg.get("end_hold", 1.2) if last else 0.25),
                   vcfg.get("last_scene_min", 4.0) if last else vcfg.get("scene_min", 3.2))
+        if scenes[i]["visual"] == "end":         # 짧게 끝내고 바로 처음으로 돌아가게
+            sec = max(len(p) / 2 / RATE + 0.1, vcfg.get("ending_min", 2.0))
         cnt = math.ceil(sec * fps)
         counts.append(cnt)
         size = round(cnt / fps * RATE) * 2
