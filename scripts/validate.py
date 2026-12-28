@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 import yaml
 
 import gates
+import seo
 from common import norm_url, settings, squash
 
 URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
@@ -284,6 +285,8 @@ def main() -> int:
     ap.add_argument("--post", help="사이트 글 (site_post: true 일 때)")
     ap.add_argument("--draft", action="append", default=[], help='"경로|카테고리|종류"')
     ap.add_argument("--lenient", action="store_true", help="고쳐 쓴 뒤 검증: 분량이 목표의 75% 이상이면 통과")
+    ap.add_argument("--theme", default="", help="info_money | info_life | evergreen | schedule (제목 규칙이 달라짐)")
+    ap.add_argument("--final", action="store_true", help="마지막 수정 뒤: 제목·형식 문제는 경고로만 남기고 통과")
     ap.add_argument("--no-fetch", action="store_true", help="기사 원문을 열지 않고 요약만으로 수치 대조 (시험용)")
     ap.add_argument("--report-json", help="초안별 통과 여부를 JSON으로 저장")
     args = ap.parse_args()
@@ -301,6 +304,9 @@ def main() -> int:
             failed.append(args.post)
 
     src = gates.Sources(Path(args.batch), batch, fetch=not args.no_fetch)
+    mp = Path(args.batch).with_name(Path(args.batch).stem + "-market.json")
+    md = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
+    basis = next((i["date"] for i in md.get("items", []) if i["symbol"] == "^GSPC"), "")
     bodies = {}
     for spec in args.draft:
         path_s, category, kind = spec.split("|")
@@ -313,6 +319,9 @@ def main() -> int:
         rep.warnings += [f"[시각자료] {w}" for w in vis.warnings]
         if raw:
             quality_gates(rep, path, raw, src, kind)
+            platform = "tistory" if path.stem.endswith("tistory") else "naver"
+            for e in seo.check(raw, kind, args.theme, platform, path.stem[:15], basis):
+                (rep.warn if args.final else rep.err)(f"[검색·형식] {e}")
         bodies[path_s] = draft_body(raw)
         reports.append(rep)
 

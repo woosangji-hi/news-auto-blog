@@ -10,6 +10,7 @@ brand:
   tagline: "매일 08:10 미국증시 · 12:10 돈 정보 · 17:10 생활 정보"
   youtube: https://www.youtube.com/@오늘의시황-i7n
   naver_rss: https://rss.blog.naver.com/economylife_ws.xml   # 발행 후 검증(verify_publish.py)이 읽는 주소
+  tistory: https://economylife-ws.tistory.com   # 관련 글 링크용 발행 목록
 site_post: false            # true 로 바꾸면 자체 사이트(GitHub Pages)에도 별도 글을 자동 발행
 slots:
   brief:                    # 08:10 오늘의 브리핑 (간밤 미국 증시, 월요일엔 이번 주 주요 일정 추가)
@@ -26,6 +27,7 @@ slots:
     send_at: "12:10"
     kind: info
     theme: info_money
+    evergreen_weekdays: [1, 3, 5]   # 화·목·토 12시는 에버그린 글 (주제: config/evergreen.yaml) = 주 3편
     sources: config/sources.yaml
     outputs:
       - {platform: naver, category: 경제}

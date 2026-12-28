@@ -27,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, load_yaml  # noqa: E402
 from gates import normalize_tags  # noqa: E402
+import related  # noqa: E402
 
 import matplotlib  # noqa: E402
 
@@ -330,6 +331,9 @@ def body_html(body: str, assets: dict) -> tuple[str, set]:
         if m and m.group(1) in assets:
             used.add(m.group(1))
             out.append(assets[m.group(1)])
+        elif lines and re.match(r"Q\d?[.:] ?", lines[0]):  # 자주 묻는 질문: 질문은 굵게, 답은 아래 줄
+            out.append(f'<p style="{P_STYLE}">' + "<br>".join(
+                f"<b>{inline(x)}</b>" if re.match(r"Q\d?[.:] ?", x) else inline(x) for x in lines) + "</p>")
         elif line.startswith("▶"):
             out.append(f'<p style="{H_STYLE}"><b>{inline(line)}</b></p>')
         elif re.match(r"#{2,3} ", line):  # ## 소제목 / ### 작은 소제목 → h2/h3 (티스토리 검색용)
@@ -345,6 +349,26 @@ def body_html(body: str, assets: dict) -> tuple[str, set]:
         elif line:
             out.append(f'<p style="{P_STYLE}">' + "<br>".join(inline(x) for x in line.splitlines()) + "</p>")
     return "\n".join(out), used
+
+
+def related_link(p: dict) -> str:
+    return f'<a href="{html.escape(p["url"])}">{html.escape(p["title"])}</a>'
+
+
+def insert_related(body: str, posts: list) -> str:
+    """관련 글 링크: 첫 번째는 본문 가운데 소제목 앞, 나머지는 본문 끝"""
+    if not posts:
+        return body
+    heads = [m.start() for m in re.finditer(r'<p style="[^"]*"><b>▶|<h2 ', body)]
+    rest = posts
+    if len(heads) >= 3:
+        at = heads[len(heads) // 2]
+        body = (body[:at] + f'<p style="{P_STYLE}">👉 <b>같이 보면 좋은 글</b><br>{related_link(posts[0])}</p>\n' + body[at:])
+        rest = posts[1:]
+    if rest:
+        body += (f'\n<p style="{H_STYLE}font-size:17px;"><b>이어서 읽어 보세요</b></p>\n<ul style="{P_STYLE}padding-left:22px;">'
+                 + "".join(f'<li style="margin:0 0 6px;">{related_link(p)}</li>' for p in rest) + "</ul>")
+    return body
 
 
 def sources_html(sources: str) -> str:
@@ -464,6 +488,8 @@ function plainText(){
   // 그림·표 자리는 '📷 사진 N' 표시로 남겨 휴대폰에서 같은 번호 사진을 넣을 위치를 알 수 있게 한다
   const clone=document.getElementById('post').cloneNode(true); let n=0;
   clone.querySelectorAll('img,table').forEach(el=>{n++;const m=document.createElement('p');m.textContent='📷 사진 '+n+' ('+(el.dataset.ph||el.alt||'')+')';el.replaceWith(m)});
+  // 글자만 복사할 때는 링크가 사라지므로 주소를 글자로 붙인다 (네이버 앱이 주소를 링크로 바꿔 줌)
+  clone.querySelectorAll('a').forEach(a=>{const h=a.getAttribute('href');if(a.textContent.trim()!==h)a.textContent=a.textContent.trim()+' '+h});
   const out=[];
   [...clone.children].forEach(el=>{
     if(el.tagName==='UL'){out.push([...el.children].map(li=>'• '+li.textContent.trim()).join('\\n'))}
@@ -537,6 +563,9 @@ def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> 
     for key, frag in assets.items():  # 본문에 자리표시가 없던 그래프·표는 맨 끝에 붙임
         if key not in used and key != "대표이미지":
             body += "\n" + frag
+    links = related.pick(draft["title"], draft["tags"], draft["category"], platform)
+    body = insert_related(body, links)
+    print(f"[kit] 관련 글 링크 {len(links)}개" + ("" if links else " — 발행 목록이 아직 없음 (네이버: verify-publish 를 한 번 실행)"))
     # 본문 끝: 출처 + 이웃추가/구독 배너 → [본문 한 번에 복사] 한 번으로 모두 붙게
     body += "\n" + sources_html(draft["sources"])
     make_outro(out_dir / "outro.png", platform, brand, bcfg.get("tagline", ""))

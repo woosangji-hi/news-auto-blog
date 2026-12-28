@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gates  # noqa: E402
+import seo  # noqa: E402
 from common import KST, ROOT, load_yaml, settings  # noqa: E402
 
 try:  # 로컬 실행 시 .env 자동 로드 (없어도 됨)
@@ -35,7 +36,8 @@ PLATFORM_KO = {"naver": "네이버", "tistory": "티스토리"}
 SLOT_TITLE = {"brief": "08시 오늘의 브리핑", "noon": "12시 정보글(경제)", "evening": "17시 정보글(생활)"}
 
 TOPIC_RULES = {
-    "us_brief": "- 간밤 미국 증시 마감을 다룬다. 시세 파일 숫자를 중심으로, 기사에서 움직임의 이유를 찾는다.",
+    "us_brief": "- 제목은 '핵심 이슈 키워드 + 실제 마감 날짜': 예) 뉴욕증시 반도체 급락 이유, 12월 28일 마감 (날짜는 시세 파일의 마감일)\n"
+                "- 간밤 미국 증시 마감을 다룬다. 시세 파일 숫자를 중심으로, 기사에서 움직임의 이유를 찾는다.",
     "시사": "- 오늘 올라온 정책·제도·사회 이슈 중 생활 영향이 큰 것 1~2개를 고른다 (사건사고·정치 공방 제외).",
     "경제": "- 금리·물가·환율·부동산·기업·고용 중 오늘 가장 중요한 경제 이슈 1~2개를 고른다.",
     "일상": "- 기사 중 생활 밀착 정보(지원금·혜택 신청, 절약, 장바구니 물가, 세금·공과금 일정 등)를 골라 생활 정보형으로 쓴다.\n"
@@ -54,14 +56,18 @@ _INFO_COMMON = (
 TOPIC_RULES["info_money"] = _INFO_COMMON + (
     "- 주제 범위(돈·금융): ETF·ISA·연금저축·IRP, 예적금·파킹통장 고르는 법, 대출 금리·DSR, 청약, 연말정산·종합소득세,\n"
     "  해외주식·배당 세금, 환전, 금리·환율이 내 지갑에 미치는 영향 같은 '방법·비교·정리'형. 지금 시기에 검색이 많은 주제 우선.\n"
+    "- **검색 의도형**으로 쓴다: 신청 방법·대상·기한 / 계산법 / A vs B 비교 / 체크리스트 중 하나. 제목에도 그 말이 들어간다.\n"
     "- 특정 상품 매수 권유 금지. 상품은 비교·정리만.")
 TOPIC_RULES["evergreen"] = _INFO_COMMON + (
-    "- **증시 휴장으로 새 마감 숫자가 없는 날의 대체 글**이다. 증시 마감 이야기를 쓰지 않고, 몇 달 뒤에도 검색될 에버그린 글을 쓴다:\n"
-    "  계산법(이자·세금·수수료), 신청법, A vs B 비교, 용어 정리 중 하나. 투자·저축·세금·대출 분야에서 고른다.\n"
+    "- **에버그린 글**이다. 오늘 뉴스나 증시 마감 이야기가 아니라, 몇 달 뒤에도 검색될 계산법·신청법·비교·기준 정리를 쓴다.\n"
+    "- 주제는 아래 후보에서 **하나를 고른다** (위에서부터 우선, 공식 페이지로 핵심 숫자가 확인되는 것):\n{{EVERGREEN}}\n"
+    "- 근거는 오늘 기사 목록보다 공식 페이지(.go.kr/.or.kr)를 WebFetch 로 열어 확인한 값을 우선한다. 계산법 글은 계산 예시 표를 넣는다.\n"
     "- 특정 상품 매수·가입 권유 금지.")
 TOPIC_RULES["info_life"] = _INFO_COMMON + (
     "- 주제 범위(생활): 지원금·바우처·환급 신청법, 공과금·통신비·보험료·난방비 절약, 교통·문화 할인, 바뀌는 생활 제도,\n"
     "  계절·연말연시에 필요한 생활 정보. '누가 / 얼마 / 언제까지 / 어디서 신청' 이 한눈에 보이게.\n"
+    "- **기한이 다가온 것 우선**: 마감 임박 > 곧 시행 > 신청형 > 혜택형. 제목에 기한이나 시행일을 넣는다\n"
+    "  (예: '12월 31일까지', '1월부터'). 이미 지난 기한은 쓰지 않는다.\n"
     "- 블로그 주인의 경험을 지어내지 않는다 (\"이런 분이라면 확인해 보세요\" 식).")
 
 
@@ -94,6 +100,11 @@ def blocked_topics(stamp: str) -> str:
     """최근 7일에 쓴 핵심 키워드 — 다시 쓰면 검증기가 막으므로 미리 알려 준다"""
     kws = sorted({m["tags"][0] for p in PLATFORM_KO for m in gates.recent_metas(p, stamp) if m["tags"]})
     return "\n- **최근 7일 핵심 키워드 (같은 소재로 쓰면 발행이 막힘):** " + ", ".join(kws) if kws else ""
+
+
+def evergreen_list(stamp: str) -> str:
+    topics = seo.evergreen_topics(stamp)
+    return "\n".join(f"  - {t['title']}" for t in topics) or "  - (후보를 다 썼음: 계산법·비교·신청법 중 새 주제를 직접 고른다)"
 
 
 def base_url() -> str:
@@ -157,6 +168,11 @@ def main() -> int:
                         "outputs": [{**o, "category": "경제"} for o in slot["outputs"]]}
                 slot_title = "08시 정보글(휴장일 대체)"
 
+    if slot_name == "noon" and now.weekday() in slot.get("evergreen_weekdays", []):
+        slot = {**slot, "theme": "evergreen"}
+        slot_title = "12시 에버그린 글(경제)"
+    theme = "schedule" if schedule_only else slot.get("theme", "") if kind == "info" else ""
+
     # 1) 수집
     sources = args.sources or str(ROOT / slot["sources"])
     rc = run([PY, "scripts/collect.py", "fetch", "--out", batch, "--sources", sources])
@@ -196,9 +212,10 @@ def main() -> int:
     if post_rel:
         draft_list += f"\n- `{post_rel}` — 자체 사이트 글 (CLAUDE.md 사이트 글 형식, date: {now:%Y-%m-%d %H:%M:00 +0900})"
     if kind == "us_brief":
-        topic_rule = TOPIC_RULES["us_brief"]
+        # 주간 일정 글은 제목 규칙이 다르므로 마감 제목 지시를 뺀다
+        topic_rule = TOPIC_RULES["us_brief"].split("\n", 1)[1] if schedule_only else TOPIC_RULES["us_brief"]
     elif kind == "info":
-        topic_rule = TOPIC_RULES[slot["theme"]]
+        topic_rule = TOPIC_RULES[slot["theme"]].replace("{{EVERGREEN}}", evergreen_list(stamp))
     else:
         topic_rule = TOPIC_RULES.get(drafts[0][2], "")
     market_line = (f"- 시세 파일: `{market.relative_to(ROOT).as_posix()}` (ok=false 면 시세 없이 기사 숫자만 사용. "
@@ -285,13 +302,17 @@ def main() -> int:
 
     report_json = raw_dir / f"{stamp}-validate.json"
 
-    def validate(lenient: bool = False) -> tuple[int, str, list]:
+    def validate(lenient: bool = False, final: bool = False) -> tuple[int, str, list]:
         for rel, _p, _c in drafts:  # 깨지는 태그(#S&P500 등)는 묻지 않고 바로 고친다
             if (ROOT / rel).exists() and gates.fix_tags_in_file(ROOT / rel):
                 print(f"태그 정리: {rel}")
         cmd = [PY, "scripts/validate.py", "--batch", batch, "--report-json", report_json]
+        if theme:
+            cmd += ["--theme", theme]
         if lenient:
             cmd.append("--lenient")
+        if final:
+            cmd.append("--final")
         if post_rel:
             cmd += ["--post", post_rel]
         for rel, _p, c in drafts:
@@ -306,7 +327,8 @@ def main() -> int:
 
     # 3) 검증 — 실패하면 오류 목록을 주고 고치게 한 뒤 재검증
     rc, report, failed = validate()
-    for i in range(int(cc.get("fix_retries", 1))):
+    retries = int(cc.get("fix_retries", 1))
+    for i in range(retries):
         if rc == 0:
             break
         fix_file = raw_dir / f"{stamp}-fix{i + 1}.md"
@@ -327,7 +349,7 @@ def main() -> int:
             + f"\n```\n{report.strip()}\n```\n", encoding="utf-8")
         if call_claude(fix_file, f"fix{i + 1}") != 0:
             break
-        rc, report, failed = validate(lenient=True)
+        rc, report, failed = validate(lenient=True, final=i == retries - 1)
 
     # 실패한 초안만 격리하고, 통과한 초안은 계속 진행
     rej = ROOT / "rejected" / stamp
@@ -352,6 +374,8 @@ def main() -> int:
     # 4) 사용한 기사 기록 (다음 회차 중복 방지)
     run([PY, "scripts/collect.py", "mark", "--batch", batch])
 
+    run([PY, "scripts/related.py", "--update-tistory"])  # 관련 글 링크용 발행 목록
+
     # 5) 복붙 키트 + 6) 알림 (--outbox 를 주면 바로 보내지 않고 목록만 남김 → send.py 가 정해진 시각에 전송)
     messages = []
     for rel, platform, category in passed:
@@ -374,6 +398,10 @@ def main() -> int:
             why = " / ".join(reasons.get(rel, [])[:2]) or "검증 실패"
             messages.append(["--notice", f"⚠️ [{PLATFORM_KO[platform]}] {slot_title} 글은 "
                                          f"검사를 통과하지 못해 이번엔 안 갑니다.\n이유: {why}"])
+    if slot_name == "brief" and now.weekday() == 0:
+        for p in seo.pillars_due(now.date()):
+            messages.append(["--notice", f"🔁 대표 글 갱신할 때: '{p['name']}' (마지막 갱신 {p['updated']}). 새 글을 올리지 말고 "
+                                         "기존 글의 수익률·분배율·세금 숫자를 새로 고쳐 주세요. 고친 뒤 config/pillars.yaml 의 updated 를 바꾸면 알림이 멈춥니다."])
     if args.outbox:
         Path(args.outbox).write_text(json.dumps({"send_at": send_at_iso, "messages": messages}, ensure_ascii=False),
                                      encoding="utf-8")

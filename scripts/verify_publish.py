@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gates  # noqa: E402
+import related  # noqa: E402
 from common import KST, ROOT, settings  # noqa: E402
 
 REPORT = ROOT / "data" / "publish_report.json"
@@ -102,6 +103,8 @@ def main() -> int:
         r.encoding = "utf-8"
         xml = r.text
     posts = parse_rss(xml)
+    if not args.rss_file:
+        print(f"관련 글 링크용 네이버 글 목록: {related.save_posts('naver', posts)}편")
     today = dt.date.fromisoformat(args.today) if args.today else dt.datetime.now(KST).date()
     since = (today - dt.timedelta(days=args.days - 1)).isoformat()
     rows = [check(p, posts) for p in sorted((ROOT / "drafts").glob("*-naver.txt")) if since <= p.stem[:10] <= today.isoformat()]

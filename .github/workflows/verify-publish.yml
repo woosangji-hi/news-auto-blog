@@ -34,7 +34,7 @@ jobs:
         run: |
           git config user.name "news-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/publish_report.json
+          git add data/publish_report.json data/published_naver.json
           git diff --cached --quiet && exit 0
           git commit -m "verify: 발행 확인 $(date +%F)"
           for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 5; done
