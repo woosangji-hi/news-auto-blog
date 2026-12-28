@@ -28,7 +28,7 @@ class Exp(unittest.TestCase):
             slot = CFG["slots"][name]
             days = [d for d in (dt.date(2027, 1, 4) + dt.timedelta(days=i) for i in range(28)) if d.weekday() in slot["days"]]
             got = [x.assign(exp, name, slot, d) for d in days]
-            self.assertLessEqual(abs(got.count("on") - got.count("off")), 1)
+            self.assertLessEqual(abs(got.count("on") - got.count("off")), 2)   # 기간 양끝에서 짝이 잘릴 수 있음
             for i in range(0, 20, 5):
                 self.assertEqual(set(got[i:i + 5]), {"on", "off"})
 
