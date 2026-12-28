@@ -1,0 +1,17 @@
+{
+ "video_id": "v8KD91exxIs",
+ "uploaded_at": "2026-12-28T22:00:02.591176+09:00",
+ "slot": "us_pre",
+ "target": "2026-12-28T22:00:00+09:00",
+ "title": "엔비디아 주가 -2.6%, 나스닥 선물은? | 미국 프리장 12/28",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "hero/change",
+ "hero": "엔비디아",
+ "hero_change": -2.6,
+ "band": "2~5%",
+ "seconds": 32.93,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
