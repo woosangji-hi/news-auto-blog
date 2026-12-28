@@ -57,6 +57,12 @@ class Numbers(unittest.TestCase):
         big = {"value": "5900억원", "target": "5대 은행 잔액", "scope": "전체 규모", "source": LINK, "quote": "5900억 육박"}
         self.assertTrue(numbers("5대 은행 잔액은 5900억원이에요.", "5900억", [big]), "인용문에 누구 값인지 없으면 차단")
 
+    def test_small_number_named_once_is_enough(self):
+        fact = {"value": "22%", "target": "양도세율", "scope": "비율·지표", "source": LINK, "quote": "22%의 세율"}
+        body = "22%를 곱해요.\n\n가\n\n나\n\n다\n\n양도세율은 22%예요."
+        self.assertFalse(numbers(body, "22%", [fact]))
+        self.assertTrue(numbers("22%를 곱해요.", "22%", [fact]))
+
     def test_calculation_example(self):
         fact = {"value": "75만원", "target": "이자", "scope": "계산 예시", "formula": "1억×0.75%"}
         self.assertFalse(numbers("예를 들어 이자는 75만원 늘어요.", "", [fact]))

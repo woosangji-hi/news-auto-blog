@@ -246,12 +246,16 @@ def check_numbers(body: str, tables_text: str, sources_part: str, facts: list, s
     vals = {u: _all_values(src.text(u)) for u in listed}
     unread = [u for u in listed if not src.pages.get(u) and "finance.yahoo" not in u and "forexfactory" not in u]
 
+    # 작은 수치는 글에서 한 번만 주인을 밝히면 되고(매번 요구하면 문장이 어색해짐), 큰 수치는 나올 때마다 밝혀야 한다
+    named = {(n["value"], n["kind"]) for n, ctx in todo
+             if (f := find_fact(n)) and _mentions(str(f.get("target", "")), ctx)}
     seen = set()
     for n, ctx in todo:
         key = (n["value"], n["kind"])
         fact = find_fact(n)
         # 범위 검사: 수치의 주인(target)이 그 수치가 놓인 문단 근처에 나와야 한다
-        if fact and fact.get("target") and not _mentions(str(fact["target"]), ctx):
+        if fact and fact.get("target") and fact.get("scope") != "계산 예시" and not _mentions(str(fact["target"]), ctx) \
+                and (is_aggregate(n) or (key not in named and key not in seen)):
             errs.append(f"수치 '{n['text']}' 의 범위가 불분명: 근거는 '{fact['target']}' 값인데 그 문단에 그 말이 없음")
         if key in seen:
             continue
