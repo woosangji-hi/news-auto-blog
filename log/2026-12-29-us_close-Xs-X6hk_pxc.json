@@ -1,0 +1,17 @@
+{
+ "video_id": "Xs-X6hk_pxc",
+ "uploaded_at": "2026-12-29T08:00:02.661705+09:00",
+ "slot": "us_close",
+ "target": "2026-12-29T08:00:00+09:00",
+ "title": "테슬라 주가 -2.0%, 반도체지수는? | 미국장 마감 12/28",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "hero/change",
+ "hero": "테슬라",
+ "hero_change": -2.0,
+ "band": "2~5%",
+ "seconds": 28.97,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
