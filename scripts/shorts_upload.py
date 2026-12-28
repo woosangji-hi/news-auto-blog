@@ -67,11 +67,15 @@ def youtube(video: Path, script: dict, cfg: dict, privacy: str | None) -> dict:
                    "containsSyntheticMedia": bool(c.get("contains_synthetic_media", False))},
     }
     size = video.stat().st_size
-    init = requests.post("https://www.googleapis.com/upload/youtube/v3/videos",
-                         params={"uploadType": "resumable", "part": "snippet,status"},
-                         headers={"Authorization": f"Bearer {access}", "Content-Type": "application/json; charset=UTF-8",
-                                  "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)},
-                         data=json.dumps(body), timeout=60)
+    for i in range(3):      # 영상을 보내기 전 단계라 다시 해도 중복으로 올라가지 않는다
+        init = requests.post("https://www.googleapis.com/upload/youtube/v3/videos",
+                             params={"uploadType": "resumable", "part": "snippet,status"},
+                             headers={"Authorization": f"Bearer {access}", "Content-Type": "application/json; charset=UTF-8",
+                                      "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)},
+                             data=json.dumps(body), timeout=60)
+        if init.status_code < 500:
+            break
+        time.sleep(10 * (i + 1))
     if init.status_code != 200:
         raise RuntimeError(f"유튜브 업로드 시작 실패 {init.status_code}: {init.text[:400]}")
     with open(video, "rb") as f:

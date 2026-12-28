@@ -1,0 +1,51 @@
+name: shorts-timer
+
+# 쇼츠 예약 담당. 다음 회차 시각까지 기다렸다가 shorts.yml 을 켜고, 끝나면서 다음 대기를 스스로 켠다 (scripts/shorts_schedule.py).
+# 아래 cron 은 사슬이 끊겼을 때 다시 잇는 예비. 같은 이름(concurrency)으로 묶여 사슬은 항상 하나만 돈다.
+# 멈추기: Settings → Secrets and variables → Actions → Variables 에 SHORTS_STOP = 1  (다시 켜기: 지우고 이 작업을 한 번 실행)
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      after:
+        description: "자동 사슬용 (직접 실행할 때는 비워 두기)"
+        type: string
+        default: ""
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: shorts-timer
+  cancel-in-progress: false
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      TZ: Asia/Seoul
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHORTS_STOP: ${{ vars.SHORTS_STOP }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      AFTER: ${{ inputs.after }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pyyaml requests
+      - name: Wait and start next short
+        run: python scripts/shorts_schedule.py --after "$AFTER"
+      - name: Read alert marker
+        id: alert
+        if: always()
+        run: if [ -f alerted_key.txt ]; then echo "key=$(cat alerted_key.txt)" >> "$GITHUB_OUTPUT"; fi
+      - name: Mark alert as sent
+        if: always() && steps.alert.outputs.key != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.alert.outputs.key }}
+          path: alerted_key.txt
+          retention-days: 3

@@ -2,6 +2,14 @@
 # 흐름: 시세·헤드라인 수집 → Claude 대본(JSON) → TTS 음성 → 세로 영상(1080x1920) → 목표 시각에 업로드
 # 실행: python scripts/shorts_pipeline.py --slot us_close   (가이드: ../쇼츠가이드.md)
 
+# ── 예약 (scripts/shorts_schedule.py, .github/workflows/shorts-timer.yml) ──
+schedule:
+  dispatch_early_min: 4            # 만들기 시작 시각보다 이만큼 먼저 실행을 켬 (설치 시간)
+  late_max_min: 120                # 목표보다 이만큼 늦으면 올리지 않음 (회차에 late_max_min 이 있으면 그 값)
+  live_max_age_min: 30             # 실시간 시세 회차: 시세가 이보다 오래되면 다시 만듦
+  check_after_min: 45              # 목표 시각에서 이만큼 지나도 발행 기록이 없으면 텔레그램 알림
+  max_chain_runs_per_day: 30       # 예약 실행이 하루에 이보다 많으면 고장으로 보고 멈춤 (정상 약 15번)
+
 # ── 회차 (한국 시간) ─────────────────────────────────────
 # post_at: 업로드 목표 시각. 영상은 미리 만들어 두고 이 시각까지 기다렸다가 올린다.
 # days: 올리는 요일 (0=월 … 6=일)
@@ -70,6 +78,7 @@ slots:
     series: [엔비디아, 테슬라, 애플]
     post_at: "22:00"
     lead_min: 15                    # 21:45 프리마켓 시세로 만들기 시작
+    late_max_min: 29                # 서머타임 때 22:30 에 정규장이 열리므로 그 전까지만
     days: [0, 1, 2, 3, 4]          # 월~금
     data_mode: live                # 지금 시세(선물·프리마켓) vs 전일 종가
     freshness_symbol: "NVDA"       # 오늘 프리마켓 거래가 없으면(미국 휴장) 건너뜀
