@@ -16,6 +16,10 @@ on:
         description: "수집만 테스트 (Claude 호출 안 함)"
         type: boolean
         default: false
+      preview:
+        description: "미리보기: 글은 실제로 쓰고 검증하지만 저장·배포·텔레그램 전송은 안 함 (결과는 Artifacts)"
+        type: boolean
+        default: false
       tag:
         description: "중복 실행 방지용 표시 (timer 가 날짜를 넣음, 직접 실행 땐 비워 둠)"
         type: string
@@ -28,7 +32,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: news-brief
+  group: ${{ inputs.preview && format('preview-{0}', github.run_id) || 'news-brief' }}
   cancel-in-progress: false
 
 jobs:
@@ -68,6 +72,10 @@ jobs:
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python scripts/pipeline.py --slot "${{ inputs.slot || 'auto' }}" --dry-run
+          elif [ "${{ inputs.preview }}" = "true" ]; then
+            python scripts/pipeline.py --slot "${{ inputs.slot || 'auto' }}" --skip-notify
+            mkdir -p preview
+            git ls-files -o --exclude-standard drafts site/kit | xargs -r -d '\n' cp --parents -t preview
           else
             python scripts/pipeline.py --slot "${{ inputs.slot || 'auto' }}" --outbox outbox.json
           fi
@@ -94,16 +102,18 @@ jobs:
           path: |
             logs/
             rejected/
+            preview/
             data/raw/
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Commit
         id: commit
+        if: inputs.preview != true
         run: |
           git config user.name "news-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/_posts site/kit drafts data/seen.json
+          git add site/_posts site/kit drafts data/seen.json data/brief_basis.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "변경 없음"
@@ -122,7 +132,7 @@ jobs:
 
       # 회차가 실패하면 조용히 넘어가지 않고 텔레그램으로 바로 알린다
       - name: Alert on failure
-        if: failure() && inputs.dry_run != true
+        if: failure() && inputs.dry_run != true && inputs.preview != true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -138,7 +148,7 @@ jobs:
   # brief → 같은 날 noon, noon → 같은 날 evening, evening → 다음 날 brief (다음 날이 일요일이면 noon)
   next:
     needs: generate
-    if: always() && inputs.dry_run != true && startsWith(inputs.tag, '20')
+    if: always() && inputs.dry_run != true && inputs.preview != true && startsWith(inputs.tag, '20')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

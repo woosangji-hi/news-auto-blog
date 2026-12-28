@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gates  # noqa: E402
 from common import KST, ROOT, load_yaml, settings  # noqa: E402
 
 try:  # 로컬 실행 시 .env 자동 로드 (없어도 됨)
@@ -44,7 +45,8 @@ _INFO_COMMON = (
     "- 뉴스 요약이 아니라 **검색해서 찾아 읽는 정보글** 1편을 쓴다 (CLAUDE.md '정보글'). 오늘 기사는 시의성 있는 계기로만 쓴다.\n"
     "- 위 '최근에 쓴 초안 제목'과 겹치는 주제·각도는 피한다.\n"
     "- 한도·세율·금리·조건·신청 기간 같은 숫자와 사실은 기사 또는 WebFetch로 연 **공식 페이지**(정부·공공기관 .go.kr/.or.kr,\n"
-    "  한국거래소 krx.co.kr 등)에서 확인한 것만 쓴다. 확인 못 한 숫자는 빼고 \"확인처\"를 안내한다. WebFetch는 최대 5건.\n"
+    "  한국거래소 krx.co.kr 등)에서 확인한 것만 쓴다. 확인 못 한 내용은 **언급 자체를 하지 않는다**\n"
+    "  (\"확인하지 못했다\"고 쓰면 발행이 막힌다). WebFetch는 최대 5건.\n"
     "- 출처 링크는 기사 목록의 link 또는 실제로 연 공식 페이지 주소만.\n"
     "- **핵심 내용이 PDF·첨부파일에만 있거나 페이지가 막혀서 확인이 안 되면 그 주제는 바로 버리고**, 기사나 웹페이지로\n"
     "  확인되는 다른 주제로 바꾼다. 어떤 경우에도 질문하거나 파일 없이 끝내지 않고, 확인된 사실로 두 초안을 반드시 쓴다.\n"
@@ -53,6 +55,10 @@ TOPIC_RULES["info_money"] = _INFO_COMMON + (
     "- 주제 범위(돈·금융): ETF·ISA·연금저축·IRP, 예적금·파킹통장 고르는 법, 대출 금리·DSR, 청약, 연말정산·종합소득세,\n"
     "  해외주식·배당 세금, 환전, 금리·환율이 내 지갑에 미치는 영향 같은 '방법·비교·정리'형. 지금 시기에 검색이 많은 주제 우선.\n"
     "- 특정 상품 매수 권유 금지. 상품은 비교·정리만.")
+TOPIC_RULES["evergreen"] = _INFO_COMMON + (
+    "- **증시 휴장으로 새 마감 숫자가 없는 날의 대체 글**이다. 증시 마감 이야기를 쓰지 않고, 몇 달 뒤에도 검색될 에버그린 글을 쓴다:\n"
+    "  계산법(이자·세금·수수료), 신청법, A vs B 비교, 용어 정리 중 하나. 투자·저축·세금·대출 분야에서 고른다.\n"
+    "- 특정 상품 매수·가입 권유 금지.")
 TOPIC_RULES["info_life"] = _INFO_COMMON + (
     "- 주제 범위(생활): 지원금·바우처·환급 신청법, 공과금·통신비·보험료·난방비 절약, 교통·문화 할인, 바뀌는 생활 제도,\n"
     "  계절·연말연시에 필요한 생활 정보. '누가 / 얼마 / 언제까지 / 어디서 신청' 이 한눈에 보이게.\n"
@@ -82,6 +88,12 @@ def recent_titles(n: int = 8) -> str:
                 lines.append(f"- {p.stem}: {txt[i + 1].strip()}")
                 break
     return "\n".join(lines) or "- (아직 없음)"
+
+
+def blocked_topics(stamp: str) -> str:
+    """최근 7일에 쓴 핵심 키워드 — 다시 쓰면 검증기가 막으므로 미리 알려 준다"""
+    kws = sorted({m["tags"][0] for p in PLATFORM_KO for m in gates.recent_metas(p, stamp) if m["tags"]})
+    return "\n- **최근 7일 핵심 키워드 (같은 소재로 쓰면 발행이 막힘):** " + ", ".join(kws) if kws else ""
 
 
 def base_url() -> str:
@@ -119,6 +131,32 @@ def main() -> int:
     raw_dir.mkdir(parents=True, exist_ok=True)
     batch = raw_dir / f"{stamp}.json"
 
+    # 0) 증시 마감 재탕 방지: 이미 다룬 마감일이면 월요일은 '이번 주 일정' 글로, 다른 날은 에버그린 정보글로 바꾼다
+    market, basis, schedule_only = None, "", False
+    calendar = None
+    slot_title = SLOT_TITLE.get(slot_name, slot_name)
+    if kind == "us_brief":
+        market = raw_dir / f"{stamp}-market.json"
+        run([PY, "scripts/market.py", "--out", market])
+        md = json.loads(market.read_text(encoding="utf-8")) if market.exists() else {}
+        basis = next((i["date"] for i in md.get("items", []) if i["symbol"] == "^GSPC"), "")
+        used = gates.basis_used(basis, stamp[:10]) if basis else ""
+        if weekly:
+            calendar = raw_dir / f"{stamp}-calendar.json"
+            run([PY, "scripts/calendar_week.py", "--out", calendar])
+        if used:
+            cal_ok = bool(calendar and calendar.exists()
+                          and json.loads(calendar.read_text(encoding="utf-8")).get("ok"))
+            if weekly and cal_ok:
+                schedule_only = True
+                print(f"{basis} 마감은 {used} 회차에서 이미 다룸 → '이번 주 일정' 글로 작성")
+            else:
+                print(f"{basis} 마감은 {used} 회차에서 이미 다룸(휴장) → 에버그린 정보글로 대체")
+                kind, market, calendar, weekly = "info", None, None, False
+                slot = {**slot, "theme": "evergreen", "sources": slots["noon"]["sources"],
+                        "outputs": [{**o, "category": "경제"} for o in slot["outputs"]]}
+                slot_title = "08시 정보글(휴장일 대체)"
+
     # 1) 수집
     sources = args.sources or str(ROOT / slot["sources"])
     rc = run([PY, "scripts/collect.py", "fetch", "--out", batch, "--sources", sources])
@@ -127,14 +165,7 @@ def main() -> int:
         return 0
     if rc != 0:
         return rc
-    market = None
-    if kind == "us_brief":
-        market = raw_dir / f"{stamp}-market.json"
-        run([PY, "scripts/market.py", "--out", market])
-    calendar = None
     if weekly:
-        calendar = raw_dir / f"{stamp}-calendar.json"
-        run([PY, "scripts/calendar_week.py", "--out", calendar])
         # 이번 주 일정 기사(지난 3일치)를 기사 목록에 합쳐서, 한국 일정도 출처 링크와 함께 확인할 수 있게 한다
         week_batch = raw_dir / f"{stamp}-week.json"
         run([PY, "scripts/collect.py", "fetch", "--out", week_batch, "--window-hours", "72",
@@ -181,15 +212,22 @@ def main() -> int:
             "  - 한국 일정(금통위, 수출입동향, 소비자물가, 주요 기업 실적·행사 등)은 기사 목록의 '이번주 주요 일정' 기사를 WebFetch로 열어\n"
             "    **기사에서 확인된 것만** 넣는다. 날짜·시간이 기사에 없으면 시간은 '미정'. 중요도는 금통위·물가·수출입 ★★★, 그 밖 ★★.\n"
             "  - 표 note: `출처: Forex Factory 경제 캘린더, <확인한 언론사>`. 본문에 ★★★ 일정 2~3개를 한 줄씩 왜 중요한지 설명.\n"
-            "  - 일정 파일 ok=false 면 기사에서 확인된 일정만으로 표를 만들고, 그것도 없으면 일정 표는 뺀다.")
+            "  - 일정 파일 ok=false 면 기사에서 확인된 일정만으로 표를 만들고, 그것도 없으면 일정 표는 뺀다.\n"
+            "  - 확인된 한국 일정이 없으면 한국 일정 이야기를 아예 꺼내지 않는다 (\"확인하지 못해 뺐다\"고 쓰면 발행이 막힌다).")
+    if schedule_only:
+        market_line += (
+            f"\n- **이번 글의 주인공은 이번 주 일정이다.** {basis} 미국 증시 마감은 지난 글에서 이미 다뤘다.\n"
+            "  - 제목·요약·대표이미지에 지난 마감 등락을 쓰지 않는다. 제목은 '이번 주 경제 일정 + 핵심 이슈 + 날짜 범위'로.\n"
+            "  - 지수 등락표와 5거래일 그래프를 만들지 않는다. 위의 `[표2]` 대신 이번 주 주요 일정표가 `[표1]` 이다.\n"
+            "  - 지난 마감은 한 문장으로만 언급하고, 일정마다 왜 중요한지·내 돈에 무슨 영향인지를 풀어 쓴다.")
 
     prompt = (ROOT / "prompts" / "draft.md").read_text(encoding="utf-8")
     for k, v in {
         "NOW": now.strftime("%Y년 %m월 %d일 %H:%M"),
-        "SLOT_TITLE": SLOT_TITLE.get(slot_name, slot_name),
+        "SLOT_TITLE": slot_title,
         "BATCH_PATH": batch.relative_to(ROOT).as_posix(),
         "MARKET_LINE": market_line,
-        "RECENT_TITLES": recent_titles(40 if kind == "info" else 8),
+        "RECENT_TITLES": recent_titles(40 if kind == "info" else 8) + (blocked_topics(stamp) if kind == "info" else ""),
         "TOPIC_RULE": topic_rule,
         "DRAFT_LIST": draft_list,
         # 글자 수를 공백 포함으로 세어 짧게 쓰는 일이 잦아, 지시는 통과 기준보다 30% 넉넉하게 준다
@@ -248,6 +286,9 @@ def main() -> int:
     report_json = raw_dir / f"{stamp}-validate.json"
 
     def validate(lenient: bool = False) -> tuple[int, str, list]:
+        for rel, _p, _c in drafts:  # 깨지는 태그(#S&P500 등)는 묻지 않고 바로 고친다
+            if (ROOT / rel).exists() and gates.fix_tags_in_file(ROOT / rel):
+                print(f"태그 정리: {rel}")
         cmd = [PY, "scripts/validate.py", "--batch", batch, "--report-json", report_json]
         if lenient:
             cmd.append("--lenient")
@@ -273,12 +314,16 @@ def main() -> int:
         fix_file.write_text(
             "# 검증 실패 수정 지시\n\n"
             f"CLAUDE.md 규칙과 `{prompt_file.relative_to(ROOT).as_posix()}` 지시를 따라 {targets} "
-            "(와 같은 이름의 .visuals.json)를 고친다.\n"
+            "(와 같은 이름의 .visuals.json, .facts.json)를 고친다.\n"
             f"자료: `{batch.relative_to(ROOT).as_posix()}`\n"
             "아래 오류(✗)를 모두 해결하고, 고친 부분 외의 내용은 유지한다. 다른 파일은 건드리지 않는다.\n"
             + ("\n**'파일이 없음' 오류가 있다 = 지난번에 초안을 쓰지 못했다.** 같은 주제를 다시 붙잡지 말고, 기사나 웹페이지(PDF 아님)로\n"
                "사실을 확인할 수 있는 **다른 주제를 골라 처음부터** 지정된 파일을 모두 쓴다. 질문하거나 파일 없이 끝내면 안 된다.\n"
                if "파일이 없음" in report else "")
+            + ("\n**'소재 중복' 오류가 있다 = 최근 7일에 쓴 소재다.** 문장을 다듬지 말고, 겹치지 않는 **다른 주제를 골라**\n"
+               "초안·visuals·facts 를 처음부터 새로 쓴다.\n" if "소재 중복" in report else "")
+            + ("\n미완성 문구는 표현만 바꾸지 말고 그 주장을 지운다. 출처에 없는 수치는 지우거나 WebFetch 로 확인한 값으로 바꾼다.\n"
+               if "미완성 문구" in report or "수치" in report else "")
             + f"\n```\n{report.strip()}\n```\n", encoding="utf-8")
         if call_claude(fix_file, f"fix{i + 1}") != 0:
             break
@@ -287,7 +332,8 @@ def main() -> int:
     # 실패한 초안만 격리하고, 통과한 초안은 계속 진행
     rej = ROOT / "rejected" / stamp
     for f in failed:
-        for p in (ROOT / f, (ROOT / f).with_suffix(".visuals.json")):
+        for p in (ROOT / f, (ROOT / f).with_suffix(".visuals.json"),
+                  (ROOT / f).with_suffix(".facts.json")):
             if p.exists():
                 rej.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(p), rej / p.name)
@@ -299,6 +345,9 @@ def main() -> int:
     if not passed and not (post_rel and post_rel not in failed):
         print(f"통과한 초안이 없어 발행 중단. 이번 회차 비용 ${total_cost:.3f}")
         return 1
+
+    if kind == "us_brief" and basis and not schedule_only and passed:
+        gates.record_basis(stamp, basis)
 
     # 4) 사용한 기사 기록 (다음 회차 중복 방지)
     run([PY, "scripts/collect.py", "mark", "--batch", batch])
@@ -313,7 +362,7 @@ def main() -> int:
         else:
             print(f"발행 키트 생성 실패 — {rel} 은 텍스트만 전송합니다")
         messages.append(["--file", rel, "--platform", PLATFORM_KO[platform], "--category", category,
-                         "--slot", SLOT_TITLE.get(slot_name, slot_name),
+                         "--slot", slot_title,
                          "--kit-dir", f"site/kit/{stem}", "--kit-url", kit_url])
     send_at = slot.get("send_at")  # "08:10"
     send_at_iso = (now.replace(hour=int(send_at[:2]), minute=int(send_at[3:]), second=0, microsecond=0).isoformat()
@@ -323,7 +372,7 @@ def main() -> int:
     for rel, platform, _c in drafts:
         if rel in failed:
             why = " / ".join(reasons.get(rel, [])[:2]) or "검증 실패"
-            messages.append(["--notice", f"⚠️ [{PLATFORM_KO[platform]}] {SLOT_TITLE.get(slot_name, slot_name)} 글은 "
+            messages.append(["--notice", f"⚠️ [{PLATFORM_KO[platform]}] {slot_title} 글은 "
                                          f"검사를 통과하지 못해 이번엔 안 갑니다.\n이유: {why}"])
     if args.outbox:
         Path(args.outbox).write_text(json.dumps({"send_at": send_at_iso, "messages": messages}, ensure_ascii=False),

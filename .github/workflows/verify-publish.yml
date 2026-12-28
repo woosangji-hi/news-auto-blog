@@ -1,0 +1,40 @@
+name: verify-publish
+
+# 네이버에 올린 글이 제대로 발행됐는지 확인 (URL·카테고리·썸네일·태그). 블로그 주인이 직접 실행한다.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "최근 며칠치를 확인할지"
+        type: string
+        default: "2"
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests PyYAML
+      - name: Verify
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DAYS: ${{ inputs.days }}
+        run: python scripts/verify_publish.py --days "$DAYS" --notify
+      - name: Save report
+        run: |
+          git config user.name "news-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/publish_report.json
+          git diff --cached --quiet && exit 0
+          git commit -m "verify: 발행 확인 $(date +%F)"
+          for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 5; done

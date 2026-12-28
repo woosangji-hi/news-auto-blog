@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+import gates
 from common import norm_url, settings, squash
 
 URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
@@ -242,6 +243,40 @@ def validate_visuals(path: Path, naver_raw: str) -> Report:
     return rep
 
 
+def visuals_text(path: Path) -> str:
+    """표에 들어가는 글자 (표 안의 미완성 문구·수치도 본문처럼 검사하려고)"""
+    try:
+        vis = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    rows = []
+    for t in vis.get("tables", []):
+        rows += [str(t.get("title", ""))] + [" | ".join(map(str, r)) for r in [t.get("headers") or [], *(t.get("rows") or [])]]
+    return "\n".join(rows)
+
+
+def quality_gates(rep: Report, path: Path, raw: str, src: "gates.Sources", kind: str):
+    """발행 전 차단: 미완성 문구 · 수치-출처 · 최근 7일 중복 · 깨지는 태그"""
+    body, tables = draft_body(raw), visuals_text(path.with_suffix(".visuals.json"))
+    title = (re.search(r"\[제목\]\s*\n(.+)", raw) or ["", ""])[1]
+    for s in gates.unfinished_phrases("\n".join([title, body, tables])):
+        rep.err(f"미완성 문구: '{s[:70]}' → 문장을 통째로 지우거나, 확인한 사실로 바꿔야 함 (못 했다는 말을 쓰지 않는다)")
+    facts, problem = gates.load_facts(path.with_suffix(".facts.json"))
+    if problem:
+        (rep.err if "형식" in problem or kind == "info" else rep.warn)(problem)
+    errs, warns = gates.check_numbers(body, tables, raw.split("[출처]", 1)[-1], facts, src)
+    for e in errs:
+        rep.err(e)
+    for w in warns:
+        rep.warn(w)
+    if kind != "us_brief":
+        for e in gates.check_duplicate(path):
+            rep.err(e)
+    m = re.search(r"\[태그\]\s*\n(.+)", raw)
+    if m and gates.normalize_tags(m.group(1)) != m.group(1).strip():
+        rep.err(f"깨지는 태그: {m.group(1).strip()} → {gates.normalize_tags(m.group(1))}")
+
+
 def main() -> int:
     """--draft "경로|카테고리|종류" 를 여러 번 줄 수 있다. 종류: us_brief | topic"""
     ap = argparse.ArgumentParser()
@@ -249,6 +284,7 @@ def main() -> int:
     ap.add_argument("--post", help="사이트 글 (site_post: true 일 때)")
     ap.add_argument("--draft", action="append", default=[], help='"경로|카테고리|종류"')
     ap.add_argument("--lenient", action="store_true", help="고쳐 쓴 뒤 검증: 분량이 목표의 75% 이상이면 통과")
+    ap.add_argument("--no-fetch", action="store_true", help="기사 원문을 열지 않고 요약만으로 수치 대조 (시험용)")
     ap.add_argument("--report-json", help="초안별 통과 여부를 JSON으로 저장")
     args = ap.parse_args()
 
@@ -264,6 +300,7 @@ def main() -> int:
         if post_rep.errors:
             failed.append(args.post)
 
+    src = gates.Sources(Path(args.batch), batch, fetch=not args.no_fetch)
     bodies = {}
     for spec in args.draft:
         path_s, category, kind = spec.split("|")
@@ -274,6 +311,8 @@ def main() -> int:
         vis = validate_visuals(path.with_suffix(".visuals.json"), raw)
         rep.errors += [f"[시각자료] {e}" for e in vis.errors]
         rep.warnings += [f"[시각자료] {w}" for w in vis.warnings]
+        if raw:
+            quality_gates(rep, path, raw, src, kind)
         bodies[path_s] = draft_body(raw)
         reports.append(rep)
 

@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, load_yaml  # noqa: E402
+from gates import normalize_tags  # noqa: E402
 
 import matplotlib  # noqa: E402
 
@@ -74,7 +75,7 @@ def parse_draft(text: str) -> dict:
         if key:
             parts[key].append(line)
     get = lambda k: "\n".join(parts.get(k, [])).strip()  # noqa: E731
-    return {"title": get("제목"), "tags": get("태그"), "category": get("카테고리"),
+    return {"title": get("제목"), "tags": normalize_tags(get("태그")), "category": get("카테고리"),
             "body": get("본문"), "sources": get("출처")}
 
 
@@ -407,7 +408,8 @@ pre{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
 <li><b>PC</b>: <b>① 제목</b> → 제목 칸, <b>② 본문 한 번에 (PC)</b> → 본문 칸(그림·표·출처가 같이 들어감), <b>③ 태그</b> → 태그 칸.</li>
 <li><b>휴대폰 앱</b>: <b>📷 사진 한 번에 저장</b> → 갤러리에 01, 02… 순서로 저장. <b>② 글 한 번에</b> → 본문에 붙여넣기.
 글 속 <b>📷 사진 1</b>, <b>📷 사진 2</b>… 줄에 커서를 두고 같은 번호 사진을 넣은 뒤 그 표시 줄을 지우세요.</li>
-<li>카테고리를 <b>__CATEGORY__</b> 로 고르고, 첫 문단에 내 생각 한두 줄을 더한 뒤 발행.</li>
+<li>카테고리를 <b>__CATEGORY__</b> 로 고르고, 첫 문단에 내 생각 한두 줄을 더하세요.</li>
+<li><b>발행 전 확인</b>: 맨 위 그림을 눌러 <b>[대표]</b> 표시가 켜져 있는지 보세요. 꺼져 있으면 목록에 썸네일이 안 나옵니다.</li>
 <li>그림이 빠졌다면(주로 휴대폰 앱) 아래 <b>이미지</b>에서 [저장] 후 그 자리에 사진 첨부.</li>
 </ol></div>
 
