@@ -136,6 +136,7 @@ slots:
 
 # ── 대본 (Claude API) ───────────────────────────────────
 script:
+  title_template: stock-price-v1   # 실험 기록용 이름 (제목 규칙을 바꾸면 이름도 바꿈)
   model: claude-sonnet-5-5         # 환경변수 SHORTS_MODEL 이 우선. 비용 비교는 쇼츠가이드.md
   effort: medium                   # low / medium / high — 짧은 대본이라 medium 이면 충분
   target_chars: [115, 165]         # 나레이션 전체 글자 수(공백 제외) ≈ 20~25초 (편집안: 20초, 다섯 장면)
@@ -159,6 +160,7 @@ base_hashtags: [주식, 증시, 시황, 오늘의시황]
 
 # ── 영상 ───────────────────────────────────────────────
 video:
+  format_id: board-v1              # 실험 기록용 이름 (화면 구성을 바꾸면 이름도 바꿈)
   width: 1080
   height: 1920
   fps: 30

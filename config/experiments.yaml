@@ -1,0 +1,19 @@
+# 쇼츠 실험 목록. 한 번에 하나만 status: running (scripts/shorts_exp.py 가 회차마다 변형을 배정)
+# status: planned 예정 / running 진행 / done 끝
+proxy_validated: false             # engagedViews÷views 를 Studio 와 대조해 ±2%p 안이면 true. 그 전에는 판정하지 않음
+baseline:
+  start: ""                        # PR 0 과 상시 개선을 적용한 날짜 (YYYY-MM-DD). 이날부터 7일이 기준선
+  days: 7
+rules:                             # 판정 규칙 (실험 시작 뒤에는 바꾸지 않음)
+  min_per_arm: 10                  # 변형당 이만큼 쌓이면 1차 판정
+  max_per_arm: 20                  # 결론이 안 나면 여기까지 연장
+  adopt_stayed_pp: 5.0             # 채택: 계속 시청함 +5%p 이상
+  max_avgpct_drop_pp: 3.0          #       이면서 평균 조회율 하락 3%p 이내
+  window: d7                       # 판정에 쓰는 값: d3(72시간) 또는 d7(7일)
+bands: [2.0, 5.0]                  # 등락 구간: 2% 미만 / 2~5% / 5% 이상
+goals: {median_views: 300, top10_views: 3000, month_views: 100000, stayed_pct: 45}
+experiments:
+  - {id: reason_keyword, title: 첫 화면 원인 키워드, arms: [off, on], status: planned, note: 근거가 확보된 영상만 절반씩}
+  - {id: open_loop, title: 긴장 문장과 답 늦추기, arms: [off, on], status: planned}
+  - {id: size_design, title: 등락 크기별 화면, arms: [off, on], status: planned}
+  - {id: early_card, title: 초기 카드형, arms: [off, on], status: planned}

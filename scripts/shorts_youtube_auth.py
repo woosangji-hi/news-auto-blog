@@ -32,7 +32,9 @@ try:
 except ImportError:
     raise SystemExit("python-dotenv 가 필요합니다: pip install python-dotenv")
 
-SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+from shorts_yt import SCOPES  # noqa: E402  업로드 + 재생목록·댓글 + 지표 읽기
+
+SCOPE = " ".join(SCOPES)
 
 
 def main() -> int:
@@ -76,6 +78,10 @@ def main() -> int:
     tok = r.json()
     if "refresh_token" not in tok:
         print(f"리프레시 토큰을 받지 못했습니다: {tok.get('error_description') or tok}")
+        return 1
+    lacking = [s.rsplit("/", 1)[-1] for s in SCOPES if s not in tok.get("scope", "").split()]
+    if lacking:
+        print(f"체크하지 않은 권한이 있습니다: {', '.join(lacking)}. 다시 실행해서 모두 체크해 주세요.")
         return 1
     ENV.touch(exist_ok=True)
     set_key(str(ENV), "YT_REFRESH_TOKEN", tok["refresh_token"])
