@@ -1,0 +1,17 @@
+{
+ "video_id": "0Twa0-f-tOY",
+ "uploaded_at": "2026-12-29T16:00:02.734461+09:00",
+ "slot": "kr_close",
+ "target": "2026-12-29T16:00:00+09:00",
+ "title": "SK하이닉스 주가 +2.0%, 삼성전자는? | 한국장 마감 12/29",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "hero/change",
+ "hero": "SK하이닉스",
+ "hero_change": 2.0,
+ "band": "2~5%",
+ "seconds": 29.53,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
