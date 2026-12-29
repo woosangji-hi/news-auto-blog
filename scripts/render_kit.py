@@ -22,6 +22,7 @@ import json
 import re
 import sys
 import textwrap
+from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -29,17 +30,12 @@ from common import ROOT, load_yaml  # noqa: E402
 from gates import normalize_tags  # noqa: E402
 import related  # noqa: E402
 
-import matplotlib  # noqa: E402
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib import font_manager  # noqa: E402
+import draw  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 # ── 색·글꼴 ────────────────────────────────────────────────
 NAVY, INK, MUTED, LINE, PAPER = "#13294B", "#1F2937", "#6B7280", "#E5E7EB", "#FFFFFF"
 ACCENT = "#E8A33D"
-SERIES = ["#1F4E8C", "#E8A33D", "#2F9E7A", "#C2410C", "#7C3AED"]
 
 FONT_CANDIDATES = {
     "regular": [str(ROOT / "fonts" / "NanumGothic-Regular.ttf"), "/usr/share/fonts/truetype/nanum/NanumGothic.ttf", "C:/Windows/Fonts/malgun.ttf",
@@ -54,14 +50,6 @@ def font_path(kind: str) -> str:
         if Path(p).exists():
             return p
     raise SystemExit("한글 글꼴을 찾지 못했습니다. (리눅스: sudo apt-get install -y fonts-nanum)")
-
-
-def setup_matplotlib():
-    reg = font_path("regular")
-    font_manager.fontManager.addfont(reg)
-    font_manager.fontManager.addfont(font_path("bold"))
-    name = font_manager.FontProperties(fname=reg).get_name()
-    plt.rcParams.update({"font.family": name, "axes.unicode_minus": False})
 
 
 # ── 초안 파싱 ──────────────────────────────────────────────
@@ -198,114 +186,74 @@ def make_outro(out: Path, platform: str, brand: str, tagline: str):
 
 
 def make_chart(out: Path, spec: dict):
-    labels = [str(x) for x in spec["labels"]]
-    series = spec["series"]
-    kind = spec.get("type", "bar")
-    unit = spec.get("unit", "")
-    fig, ax = plt.subplots(figsize=(10.8, 6.75), dpi=100)
-    fig.patch.set_facecolor(PAPER)
-
-    def fmt(v):
-        return f"{v:,.2f}".rstrip("0").rstrip(".") + unit
-
-    if kind == "line":
-        for i, s in enumerate(series):
-            c = SERIES[i % len(SERIES)]
-            ax.plot(labels, s["values"], marker="o", lw=3, color=c, label=s.get("name", ""))
-            ax.annotate(fmt(s["values"][-1]), (labels[-1], s["values"][-1]), textcoords="offset points",
-                        xytext=(0, 12), ha="center", fontsize=14, color=c, fontweight="bold")
-    elif kind == "hbar":
-        vals = series[0]["values"]
-        bars = ax.barh(labels[::-1], vals[::-1], height=0.6,
-                       color=[SERIES[0] if v >= 0 else SERIES[3] for v in vals[::-1]])
-        for b, v in zip(bars, vals[::-1]):
-            ax.text(b.get_width(), b.get_y() + b.get_height() / 2, (" " + fmt(v)) if v >= 0 else (fmt(v) + " "),
-                    va="center", ha="left" if v >= 0 else "right", fontsize=14)
-        if min(vals) < 0:
-            lo, hi = ax.get_xlim()
-            ax.set_xlim(lo - (hi - lo) * 0.08, hi)
-            ax.axvline(0, color=INK, lw=1)
-    else:  # bar (여러 계열이면 묶음 막대)
-        n = len(series)
-        w = 0.8 / n
-        for i, s in enumerate(series):
-            xs = [j + (i - (n - 1) / 2) * w for j in range(len(labels))]
-            bars = ax.bar(xs, s["values"], width=w * 0.9, color=SERIES[i % len(SERIES)], label=s.get("name", ""))
-            for b, v in zip(bars, s["values"]):
-                ax.text(b.get_x() + b.get_width() / 2, b.get_height(), fmt(v), ha="center", va="bottom", fontsize=13)
-        ax.set_xticks(range(len(labels)), labels)
-
-    ax.set_title(spec["title"], fontsize=22, fontweight="bold", color=INK, loc="left", pad=18)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    ax.spines["left"].set_color(LINE)
-    ax.spines["bottom"].set_color(LINE)
-    ax.tick_params(labelsize=13, colors=INK)
-    ax.grid(axis="x" if kind == "hbar" else "y", color=LINE, lw=1)
-    ax.set_axisbelow(True)
-    if len(series) > 1 or (kind == "line" and series[0].get("name")):
-        ax.legend(frameon=False, fontsize=13)
-    note = spec.get("note", "")
-    if note:
-        fig.text(0.01, 0.01, note, fontsize=11, color=MUTED)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
-    fig.savefig(out)
-    plt.close(fig)
+    draw.chart(out, spec, font_path("regular"), font_path("bold"))
 
 
 def make_table_png(out: Path, spec: dict):
-    headers, rows = spec["headers"], spec["rows"]
-    row_h = 0.42  # 한 줄 높이(인치). 표가 그림을 꽉 채우게 해서 위아래 빈 공간을 없앤다
-    top, bottom = 0.75, 0.45
-    h = top + bottom + row_h * (len(rows) + 1)
-    fig = plt.figure(figsize=(10.8, h), dpi=100)
-    ax = fig.add_axes((0.015, bottom / h, 0.97, row_h * (len(rows) + 1) / h))
-    ax.axis("off")
-    fig.text(0.015, 1 - 0.45 / h, spec["title"], fontsize=20, fontweight="bold", color=INK, va="center")
-    # 열 너비는 글자 길이에 맞춰 나눈다 (한글은 2칸으로 계산) — 긴 상품명이 칸을 넘지 않게
-    def w(s):
-        return sum(2 if ord(ch) > 0x2E7F else 1 for ch in str(s)) + 2
-    widths = [max([w(headers[j])] + [w(r[j]) for r in rows]) for j in range(len(headers))]
-    total = sum(widths)
-    t = ax.table(cellText=[[str(c) for c in r] for r in rows], colLabels=headers, cellLoc="center",
-                 colWidths=[x / total for x in widths], bbox=(0, 0, 1, 1))
-    t.auto_set_font_size(False)
-    t.set_fontsize(14 if total <= 70 else max(10, int(14 * 70 / total)))
-    for (r, _c), cell in t.get_celld().items():
-        cell.set_edgecolor(LINE)
-        if r == 0:
-            cell.set_facecolor(NAVY)
-            cell.set_text_props(color=PAPER, fontweight="bold")
-        elif r % 2 == 0:
-            cell.set_facecolor("#F5F7FA")
-    if spec.get("note"):
-        fig.text(0.015, 0.18 / h, spec["note"], fontsize=11, color=MUTED, va="center")
-    fig.savefig(out)
-    plt.close(fig)
+    draw.table(out, spec, font_path("regular"), font_path("bold"))
 
 
 # ── 붙여넣기용 HTML ────────────────────────────────────────
 P_STYLE = "font-size:16px;line-height:1.8;margin:0 0 16px;"
 H_STYLE = "font-size:19px;font-weight:bold;margin:28px 0 12px;"
-TH = "border:1px solid #CBD5E1;background:#13294B;color:#fff;padding:8px 12px;font-weight:bold;"
-TD = "border:1px solid #CBD5E1;padding:8px 12px;text-align:center;"
+TH = "border:1px solid #D5DCE6;background:#13294B;color:#fff;padding:12px 14px;font-weight:bold;"
+TD = "border:1px solid #D5DCE6;padding:12px 14px;"
 
 
 def html_table(spec: dict, ph: str = "", img: str = "") -> str:
-    # 티스토리·네이버 에디터는 붙여넣을 때 CSS(style)를 상당 부분 지운다(실측: th 배경·td 여백 사라짐).
-    # 그래서 HTML 속성(bgcolor·cellpadding·border)과 <b>·<font> 도 함께 넣어, CSS가 지워져도 머리글·줄무늬가 남게 한다.
-    head = "".join(f'<th style="{TH}" bgcolor="#13294B"><font color="#ffffff"><b>{html.escape(str(h))}</b></font></th>'
-                   for h in spec["headers"])
+    """티스토리용 글자 표 (검색에 읽힘). 네이버는 그림 표를 쓴다."""
+    # 에디터는 붙여넣을 때 CSS(style)를 상당 부분 지운다(실측: th 배경·td 여백 사라짐).
+    # 그래서 HTML 속성(bgcolor·align·cellpadding)과 <b>·<font> 도 함께 넣어, CSS가 지워져도 모양이 남게 한다.
+    heads, body_rows, dirs = draw.table_view(spec)
+    num = draw.numeric_cols(body_rows)
+    al = lambda j: "right" if num[j] else "left"  # noqa: E731
+    head = "".join(f'<th style="{TH}text-align:{al(j)};" bgcolor="#13294B" align="{al(j)}"><font color="#ffffff"><b>{html.escape(h)}</b></font></th>'
+                   for j, h in enumerate(heads))
     rows = []
-    for i, r in enumerate(spec["rows"]):
-        bg = ' bgcolor="#F5F7FA"' if i % 2 else ""
-        rows.append(f"<tr{bg}>" + "".join(f'<td style="{TD}"{bg} align="center">{html.escape(str(c))}</td>' for c in r)
-                    + "</tr>")
+    for r, ds in zip(body_rows, dirs):
+        tds = []
+        for j, (c, d) in enumerate(zip(r, ds)):
+            t = html.escape(c)
+            if d:
+                t = f'<font color="{draw.UP if d > 0 else draw.DOWN}"><b>{t}</b></font>'
+            elif j == 0:
+                t = f"<b>{t}</b>"
+            bg = ' bgcolor="#F3F6FB"' if j == 0 else ""
+            tds.append(f'<td style="{TD}text-align:{al(j)};{"background:#F3F6FB;" if j == 0 else ""}"{bg} align="{al(j)}">{t}</td>')
+        rows.append(f"<tr>{''.join(tds)}</tr>")
     note = f'<p style="font-size:13px;color:#6B7280;margin:6px 0 20px;">{html.escape(spec.get("note", ""))}</p>'
     return (f'<p style="{P_STYLE}"><b>📊 {html.escape(spec["title"])}</b></p>'
-            f'<table data-ph="{html.escape(ph)}" data-img="{html.escape(img)}" border="1" cellpadding="8" cellspacing="0" width="100%" '
+            f'<table data-ph="{html.escape(ph)}" data-img="{html.escape(img)}" border="1" cellpadding="10" cellspacing="0" width="100%" '
             f'style="border-collapse:collapse;width:100%;margin:0 0 4px;"><thead><tr>{head}</tr></thead>'
             f"<tbody>{''.join(rows)}</tbody></table>{note}")
+
+
+def table_alt(spec: dict) -> str:
+    """그림 표의 내용을 글자로 (화면 낭독기·검색용 설명)"""
+    heads, rows, _ = draw.table_view(spec)
+    return spec["title"] + ": " + " / ".join(", ".join(f"{h} {c}" for h, c in zip(heads, r)) for r in rows)
+
+
+# ── 네이버 가독성 ──────────────────────────────────────────
+BLANK = "<p><br></p>"
+SENT_RE = re.compile(r"(?<=[요죠다까][.?!])\s+")
+
+
+def for_naver(body: str) -> str:
+    """네이버 에디터는 문단 간격(CSS)을 지우므로 빈 줄을 직접 넣고, 휴대폰에서 읽기 쉽게 문장마다 줄을 바꾼다."""
+    out = []
+    for part in re.split(r"\n(?=<)", body):
+        if part.startswith(f'<p style="{P_STYLE}">') and "<a " not in part:
+            part = SENT_RE.sub("<br>", part)
+        if part.startswith(f'<p style="{H_STYLE}"><b>▶'):  # 소제목: 한 줄 더 띄우고 색을 입힌다
+            t = re.sub(r"<[^>]+>", "", part).lstrip("▶ ")
+            out += [BLANK, f'<p style="{H_STYLE}"><b><span style="font-size:19px;color:#13294B;"><font color="#13294B">▶ {t}</font></span></b></p>', BLANK]
+            continue
+        part = re.sub(r"<b>(?!Q\d?[.:])(.+?)</b>", r'<b><span style="background-color:#FFF3C4;">\1</span></b>', part) \
+            if part.startswith(f'<p style="{P_STYLE}">') and "👉" not in part else part
+        out += [part, BLANK]
+    # 간격은 빈 줄로 넣었으니 CSS 간격은 없앤다 (키트 화면이 실제 네이버 모습과 같아지게)
+    return "\n".join(out).replace("margin:0 0 16px;", "margin:0;").replace("margin:28px 0 12px;", "margin:0;")
 
 
 def img_tag(src: str, alt: str, ph: str = "") -> str:
@@ -322,8 +270,30 @@ QUOTE_STYLE = ("margin:0 0 22px;padding:14px 18px;border-left:4px solid #E8A33D;
                "font-size:16px;line-height:1.8;")
 
 
+def split_blocks(body: str) -> str:
+    """소제목·그림 자리·목록·인용의 앞뒤에 빈 줄을 넣는다. 초안에 빈 줄이 빠져도 본문이 소제목에 붙어 통째로 굵어지지 않게."""
+    def kind(x):
+        x = x.strip()
+        if re.match(r"▶|#{2,3} ", x) or re.fullmatch(r"\[(대표이미지|표\d+|그래프\d+)\]", x):
+            return "alone"
+        return "list" if re.match(r"[-•] ", x) else "quote" if x.startswith(">") else "text"
+
+    out, prev = [], None
+    for ln in body.strip().splitlines():
+        if not ln.strip():
+            prev = None
+        else:
+            k = kind(ln)
+            if prev and (k != prev or k == "alone"):
+                out.append("")
+            prev = k
+        out.append(ln)
+    return "\n".join(out)
+
+
 def body_html(body: str, assets: dict) -> tuple[str, set]:
     used, out = set(), []
+    body = split_blocks(body)
     for para in re.split(r"\n\s*\n", body.strip()):
         line = para.strip()
         lines = [x.strip() for x in line.splitlines() if x.strip()]
@@ -424,6 +394,8 @@ pre{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
 <button data-copy-text="t">① 제목</button>
 <button id="copyAll" class="main">② 본문 한 번에 (PC)</button>
 <button data-copy-text="tags">③ 태그</button>
+<div class="mob"><span>AI 자동화</span>
+<button id="copySteps">🤖 넣는 순서 전체 복사</button><a class="btn ghost" href="steps.txt">순서 보기</a></div>
 <div class="mob"><span>휴대폰 앱</span>
 <button id="savePhotos">📷 사진 한 번에 저장</button>
 <button id="copyText">② 글 한 번에</button></div>
@@ -513,6 +485,10 @@ document.getElementById('savePhotos').addEventListener('click',async e=>{
   for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350))}
   flash(b,files.length+'장 저장됨');
 });
+document.getElementById('copySteps').addEventListener('click',async e=>{
+  const t=await (await fetch('steps.txt')).text();
+  try{await navigator.clipboard.writeText(t);flash(e.target,'복사됨 · AI에 붙여넣기')}catch(err){location.href='steps.txt'}
+});
 document.getElementById('copyPlain').addEventListener('click',e=>copyText(e.target));
 document.querySelectorAll('[data-copy-img]').forEach(b=>b.addEventListener('click',async()=>{
   try{const blob=await (await fetch(b.dataset.copyImg)).blob();
@@ -523,8 +499,115 @@ document.querySelectorAll('[data-copy-img]').forEach(b=>b.addEventListener('clic
 """
 
 
+def site_base() -> str:
+    cfg = load_yaml(ROOT / "site" / "_config.yml")
+    return (cfg.get("url") or "").rstrip("/") + (cfg.get("baseurl") or "")
+
+
+class _Blocks(HTMLParser):
+    """본문 HTML 을 넣는 순서대로 [(종류, 내용)] 으로 푼다"""
+
+    def __init__(self):
+        super().__init__()
+        self.out, self.buf, self.kind, self.href, self.depth = [], "", "", "", 0
+
+    def flush(self):
+        t = re.sub(r"[ \t]+", " ", self.buf).strip()
+        if t:
+            self.out.append(("소제목" if self.kind == "소제목" or t.startswith("▶") else self.kind or "본문", t))
+        self.buf, self.kind = "", ""
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "img":
+            self.flush()
+            self.out.append(("사진", (a.get("src", ""), a.get("data-ph", ""))))
+        elif tag == "table":
+            self.flush()
+            self.out.append(("사진", (a.get("data-img", ""), a.get("data-ph", ""))))
+            self.depth = 1
+        elif self.depth:
+            return
+        elif tag in ("p", "blockquote", "ul", "h2", "h3"):
+            self.flush()
+            self.kind = {"blockquote": "인용구", "ul": "목록", "h2": "소제목", "h3": "소제목"}.get(tag, "본문")
+        elif tag == "br":
+            self.buf += "\n"
+        elif tag == "li":
+            self.buf += "\n• "
+        elif tag == "a":
+            self.href = a.get("href", "")
+
+    def handle_endtag(self, tag):
+        if tag == "table":
+            self.depth = 0
+        elif self.depth:
+            return
+        elif tag == "a":
+            if self.href and not self.buf.rstrip().endswith(self.href):
+                self.buf += "\n" + self.href
+            self.href = ""
+        elif tag in ("p", "blockquote", "ul", "h2", "h3"):
+            self.flush()
+
+    def handle_data(self, data):
+        if not self.depth:
+            self.buf += data.replace("\n", " ")
+
+
+def paste_steps(draft: dict, body: str, platform: str, page_url: str) -> str:
+    """자동화 AI(또는 사람)가 위에서부터 그대로 따라 하면 되는 순서표"""
+    p = _Blocks()
+    p.feed(body)
+    p.flush()
+    blog = {"naver": "네이버 블로그", "tistory": "티스토리"}[platform]
+    photos = sum(k == "사진" for k, _ in p.out)
+    cat = draft["category"] or "오늘의 브리핑"
+    out = [f"# {blog} 글 올리기 순서", "",
+           "## 꼭 지킬 것",
+           "- 글자는 한 글자도 바꾸거나 더하지 않는다.",
+           "- 로그인은 사람이 미리 해 둔다. 비밀번호를 묻거나 입력하지 않는다.",
+           "- 마지막 [발행] 버튼은 누르지 않고 멈춘다. 사람이 확인하고 누른다.", "",
+           "## 방법 A: 버튼으로 한 번에 (먼저 이것부터)",
+           f"1. 키트 페이지를 연다: {page_url}",
+           f"2. 다른 탭에서 {blog} 글쓰기를 연다. 작성 중인 글을 불러오겠냐고 물으면 '취소'를 고른다.",
+           "3. 키트에서 [① 제목] 버튼을 누르고, 글쓰기의 제목 칸을 눌러 Ctrl+V 한다.",
+           "4. 키트에서 [② 본문 한 번에 (PC)] 버튼을 누르고, 글쓰기의 본문 칸을 눌러 Ctrl+V 한다. 사진이 다 뜰 때까지 기다린다.",
+           f"5. 사진·표가 모두 {photos}개 들어갔는지 센다. 모자라면 방법 B에서 빠진 사진 주소를 찾아 그 자리에 첨부한다.",
+           "6. 맨 위 사진을 누르고 '대표'로 지정한다. 목록 썸네일이 된다.",
+           f"7. 발행 창에서 카테고리를 '{cat}' 로 고른다.",
+           "8. 태그를 하나씩 넣고 Enter 를 누른다 (# 는 빼고): " + ", ".join(t.lstrip("#") for t in draft["tags"].split()),
+           "9. 공개 설정이 '전체공개'인지 보고 멈춘다. 사람에게 '확인 후 발행해 주세요'라고 알린다.", "",
+           "## 방법 B: 하나씩 넣기 (붙여넣기가 안 될 때만)",
+           "- 아래를 1번부터 차례로 한다. '내용' 아래 글자만 넣고, 번호와 [종류] 표시는 넣지 않는다.",
+           "- [사진]은 주소의 그림을 내려받아 그 자리에 첨부한다. 주소를 글자로 넣지 않는다.",
+           "- 블록과 블록 사이는 한 줄 띄운다.", ""]
+    n = 0
+
+    def step(kind, text):
+        nonlocal n
+        n += 1
+        out.extend([f"### {n}. [{kind}]", text, ""])
+
+    step("글쓰기 열기", f"{blog} 글쓰기 화면을 연다. 작성 중인 글을 불러오겠냐고 물으면 '취소'를 고른다.")
+    step("제목", "내용:\n" + draft["title"])
+    how = {"인용구": "인용구로 넣는다.", "소제목": "굵게, 본문보다 크게(19 정도).", "본문": "본문 글자로 넣는다.", "목록": "그대로 넣는다."}
+    first = True
+    for kind, val in p.out:
+        if kind == "사진":
+            src, ph = val
+            step("사진", f"{page_url}{src}" + ("\n이 사진을 누르고 '대표'로 지정한다 (목록 썸네일)." if first else f"\n({ph})"))
+            first = False
+        else:
+            step(kind, f"방법: {how[kind]}\n내용:\n{val}")
+    step("카테고리", f"발행 창에서 '{cat}' 를 고른다.")
+    step("태그", "하나씩 넣고 Enter 를 누른다. # 는 빼고 넣는다.\n내용:\n" + "\n".join(t.lstrip("#") for t in draft["tags"].split()))
+    step("확인", "제목이 맞는지 / 첫 사진이 '대표'인지 / 사진이 모두 보이는지 / 카테고리와 태그가 맞는지 / 공개 설정이 '전체공개'인지 본다.")
+    step("멈춤", "발행 버튼은 누르지 않는다. 사람에게 '확인 후 발행해 주세요'라고 알린다.")
+    return "\n".join(out)
+
+
 def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> Path:
-    setup_matplotlib()
     bcfg = load_yaml(ROOT / "config" / "settings.yaml").get("brand", {})
     brand = bcfg.get("name") or load_yaml(ROOT / "site" / "_config.yml").get("title", "")
     platform = "tistory" if naver_path.stem.endswith("tistory") else "naver"
@@ -555,7 +638,7 @@ def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> 
         fn = f"table-{i}.png"
         make_table_png(out_dir / fn, spec)
         images.append((fn, spec["title"] + " (표 이미지)"))
-        assets[key] = html_table(spec, key, fn)
+        assets[key] = img_tag(fn, table_alt(spec), key) if platform == "naver" else html_table(spec, key, fn)
 
     body, used = body_html(draft["body"], assets)
     if "대표이미지" not in used:
@@ -574,6 +657,11 @@ def build(naver_path: Path, out_dir: Path, visuals_path: Path | None = None) -> 
     if bcfg.get("youtube"):
         body += (f'\n<p style="{P_STYLE}text-align:center;font-size:14px;color:#6B7280;">'
                  f'1분 시황 쇼츠 ▶ <a href="{html.escape(bcfg["youtube"])}">유튜브 「오늘의 시황」</a></p>')
+
+    if platform == "naver":
+        body = for_naver(body)
+    page_url = f"{site_base()}/kit/{stamp}/"
+    (out_dir / "steps.txt").write_text(paste_steps(draft, body, platform, page_url), encoding="utf-8", newline="\n")
 
     imgs_html = "".join(
         f'<figure><img src="{fn}" alt="{html.escape(cap)}"><figcaption>{html.escape(cap)}</figcaption>'

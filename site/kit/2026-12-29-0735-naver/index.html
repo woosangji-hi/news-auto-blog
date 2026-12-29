@@ -31,6 +31,8 @@ pre{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
 <button data-copy-text="t">① 제목</button>
 <button id="copyAll" class="main">② 본문 한 번에 (PC)</button>
 <button data-copy-text="tags">③ 태그</button>
+<div class="mob"><span>AI 자동화</span>
+<button id="copySteps">🤖 넣는 순서 전체 복사</button><a class="btn ghost" href="steps.txt">순서 보기</a></div>
 <div class="mob"><span>휴대폰 앱</span>
 <button id="savePhotos">📷 사진 한 번에 저장</button>
 <button id="copyText">② 글 한 번에</button></div>
@@ -57,30 +59,60 @@ pre{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
 <button class="ghost" id="copyPlain">글자만 복사 (휴대폰)</button></div></div>
 <p class="sub" style="margin:8px 0 0">휴대폰 블로그 앱에서는 그림이 같이 붙지 않을 수 있어요. 그때는 [글자만 복사] 후 아래 이미지를 저장해 [그래프1]·[표1] 자리에 첨부하세요.</p>
 <div id="post"><p style="text-align:center;margin:0 0 20px;"><img src="cover.png" alt="대표 이미지" data-ph="대표이미지" style="max-width:100%;"></p>
+<p><br></p>
 <blockquote style="margin:0 0 22px;padding:14px 18px;border-left:4px solid #E8A33D;background:#FFF8EC;font-size:16px;line-height:1.8;">뉴욕증시는 12월 28일(현지시간) 쿠바 공습 소식에 3대 지수가 모두 내려 마감했어요.<br>나스닥 0.38%, S&amp;P500 0.16%, 다우 0.11% 하락이에요. 오늘 국내 증시와 환율을 보는 분들이 참고하세요.</blockquote>
-<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;"><b>▶ 뉴욕증시 한눈에 보면 어땠나요</b></p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">출근길에 어젯밤 미국 장이 어땠는지 궁금하셨죠. 크게 무너진 건 아니고, 소폭 내린 하루였어요.</p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;"><b>📊 12월 28일 마감 지표</b></p><table data-ph="표1" data-img="table-1.png" border="1" cellpadding="8" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 4px;"><thead><tr><th style="border:1px solid #CBD5E1;background:#13294B;color:#fff;padding:8px 12px;font-weight:bold;" bgcolor="#13294B"><font color="#ffffff"><b>지표</b></font></th><th style="border:1px solid #CBD5E1;background:#13294B;color:#fff;padding:8px 12px;font-weight:bold;" bgcolor="#13294B"><font color="#ffffff"><b>마감</b></font></th><th style="border:1px solid #CBD5E1;background:#13294B;color:#fff;padding:8px 12px;font-weight:bold;" bgcolor="#13294B"><font color="#ffffff"><b>등락률(%)</b></font></th></tr></thead><tbody><tr><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" align="center">S&amp;P500</td><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" align="center">7418.97</td><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" align="center">-0.16</td></tr><tr bgcolor="#F5F7FA"><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" bgcolor="#F5F7FA" align="center">나스닥</td><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" bgcolor="#F5F7FA" align="center">25090.63</td><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" bgcolor="#F5F7FA" align="center">-0.38</td></tr><tr><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" align="center">다우</td><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" align="center">50481.92</td><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" align="center">-0.11</td></tr><tr bgcolor="#F5F7FA"><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" bgcolor="#F5F7FA" align="center">필라델피아 반도체</td><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" bgcolor="#F5F7FA" align="center">9825.07</td><td style="border:1px solid #CBD5E1;padding:8px 12px;text-align:center;" bgcolor="#F5F7FA" align="center">+0.84</td></tr></tbody></table><p style="font-size:13px;color:#6B7280;margin:6px 0 20px;">출처: Yahoo Finance</p>
-<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;"><b>▶ 뉴욕증시가 내린 이유는 무엇인가요</b></p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">가장 큰 이유는 미국이 28일 쿠바를 군사적으로 공격했다는 소식이에요. 지정학 불안이 커지면 투자자들이 일단 몸을 사리거든요.</p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">여기에 미국 국방부가 중국 D램 업체 CXMT를 &#x27;중국 군사기업&#x27; 명단에서 뺐다는 소식이 겹쳤어요. 이 소식에 메모리 반도체 쪽 주가가 약해졌다고 보도됐어요.</p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">다만 필라델피아 반도체지수는 9825.07로 0.84% 올라 마감했어요. 반도체 안에서도 종목별로 엇갈린 셈이에요.</p>
+<p><br></p>
+<p><br></p>
+<p style="font-size:19px;font-weight:bold;margin:0;"><b><span style="font-size:19px;color:#13294B;"><font color="#13294B">▶ 뉴욕증시 한눈에 보면 어땠나요</font></span></b></p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">출근길에 어젯밤 미국 장이 어땠는지 궁금하셨죠.<br>크게 무너진 건 아니고, 소폭 내린 하루였어요.</p>
+<p><br></p>
+<p style="text-align:center;margin:0 0 20px;"><img src="table-1.png" alt="12월 28일 마감 지표: 지표 S&amp;P500, 마감 7,418.97, 등락률 ▼ 0.16% / 지표 나스닥, 마감 25,090.63, 등락률 ▼ 0.38% / 지표 다우, 마감 50,481.92, 등락률 ▼ 0.11% / 지표 필라델피아 반도체, 마감 9,825.07, 등락률 ▲ 0.84%" data-ph="표1" style="max-width:100%;"></p>
+<p><br></p>
+<p><br></p>
+<p style="font-size:19px;font-weight:bold;margin:0;"><b><span style="font-size:19px;color:#13294B;"><font color="#13294B">▶ 뉴욕증시가 내린 이유는 무엇인가요</font></span></b></p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">가장 큰 이유는 미국이 28일 쿠바를 군사적으로 공격했다는 소식이에요.<br>지정학 불안이 커지면 투자자들이 일단 몸을 사리거든요.</p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">여기에 미국 국방부가 중국 D램 업체 CXMT를 &#x27;중국 군사기업&#x27; 명단에서 뺐다는 소식이 겹쳤어요.<br>이 소식에 메모리 반도체 쪽 주가가 약해졌다고 보도됐어요.</p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">다만 필라델피아 반도체지수는 9825.07로 0.84% 올라 마감했어요.<br>반도체 안에서도 종목별로 엇갈린 셈이에요.</p>
+<p><br></p>
 <p style="text-align:center;margin:0 0 20px;"><img src="chart-1.png" alt="나스닥 최근 5거래일 종가" data-ph="그래프1" style="max-width:100%;"></p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">👉 <b>같이 보면 좋은 글</b><br><a href="https://blog.naver.com/economylife_ws/224512353330">연금계좌 연말 납입, 12월 31일 오후 4시 전에 확인하세요</a></p>
-<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;"><b>▶ 환율·금리·유가는 어디로 움직였나요</b></p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">미 국채 10년물 금리는 5.04%로 거의 제자리였어요. 원·달러 환율은 1338.37원으로 0.16% 올랐고요.</p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">WTI 유가는 배럴당 80.12달러로 1.0% 내렸어요. 쿠바 소식보다 미국·이란 사이 외교 진전 가능성을 더 눈여겨봤다고 해요.</p>
-<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;"><b>▶ 오늘 우리 증시에서 볼 것</b></p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">간밤 미국 메모리 반도체주 분위기가 국내 반도체 업종에 어떻게 이어지는지 먼저 보세요. 환율이 1330원대 후반에서 어떻게 움직이는지도 체크 포인트예요.</p>
-<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;"><b>▶ 자주 묻는 질문</b></p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;"><b>Q. 뉴욕증시는 12월 28일에 얼마나 내렸나요?</b><br>A. 나스닥 0.38%, S&amp;P500 0.16%, 다우 0.11% 내렸어요.</p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;"><b>Q. 반도체지수도 같이 떨어졌나요?</b><br>A. 필라델피아 반도체지수는 0.84% 올랐어요. 메모리주 약세 보도와는 결이 달랐어요.</p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">오늘 하루, 환율과 반도체 중 어느 쪽이 더 신경 쓰이세요?</p>
-<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:17px;"><b>이어서 읽어 보세요</b></p>
-<ul style="font-size:16px;line-height:1.8;margin:0 0 16px;padding-left:22px;"><li style="margin:0 0 6px;"><a href="https://blog.naver.com/economylife_ws/224507274364">내년 성장률 4.1%?, 정작 내 월급은 왜 빠듯할까</a></li><li style="margin:0 0 6px;"><a href="https://blog.naver.com/economylife_ws/224533660949">배당락일 뜻, 연말 배당 받으려면 언제까지 사야 할까요</a></li></ul>
-<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:16px;"><b>출처</b></p><ul style="font-size:13px;line-height:1.7;color:#6B7280;padding-left:20px;margin:0 0 20px;"><li style="margin:0 0 4px;">연합뉴스, 뉴욕증시, 기술주 약세·美쿠바 공습여파에 하락…나스닥 0.4%↓ — <a href="https://www.yna.co.kr/view/AKR20261229010300072">https://www.yna.co.kr/view/AKR20261229010300072</a></li><li style="margin:0 0 4px;">연합뉴스, 美국방부, CXMT 中군사기업 명단서 제외…메모리주 약세 — <a href="https://www.yna.co.kr/view/AKR20261229010200009">https://www.yna.co.kr/view/AKR20261229010200009</a></li><li style="margin:0 0 4px;">연합뉴스, 국제유가, 美 쿠바 공격에도 시선은 이란에…WTI 1.3%↓ — <a href="https://www.yna.co.kr/view/AKR20261229009800072">https://www.yna.co.kr/view/AKR20261229009800072</a></li><li style="margin:0 0 4px;">Yahoo Finance, 지수·환율·유가 시세 — <a href="https://finance.yahoo.com">https://finance.yahoo.com</a></li></ul>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">👉 <b>같이 보면 좋은 글</b><br><a href="https://blog.naver.com/economylife_ws/224512353330">연금계좌 연말 납입, 12월 31일 오후 4시 전에 확인하세요</a></p>
+<p><br></p>
+<p><br></p>
+<p style="font-size:19px;font-weight:bold;margin:0;"><b><span style="font-size:19px;color:#13294B;"><font color="#13294B">▶ 환율·금리·유가는 어디로 움직였나요</font></span></b></p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">미 국채 10년물 금리는 5.04%로 거의 제자리였어요.<br>원·달러 환율은 1338.37원으로 0.16% 올랐고요.</p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">WTI 유가는 배럴당 80.12달러로 1.0% 내렸어요.<br>쿠바 소식보다 미국·이란 사이 외교 진전 가능성을 더 눈여겨봤다고 해요.</p>
+<p><br></p>
+<p><br></p>
+<p style="font-size:19px;font-weight:bold;margin:0;"><b><span style="font-size:19px;color:#13294B;"><font color="#13294B">▶ 오늘 우리 증시에서 볼 것</font></span></b></p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">간밤 미국 메모리 반도체주 분위기가 국내 반도체 업종에 어떻게 이어지는지 먼저 보세요.<br>환율이 1330원대 후반에서 어떻게 움직이는지도 체크 포인트예요.</p>
+<p><br></p>
+<p><br></p>
+<p style="font-size:19px;font-weight:bold;margin:0;"><b><span style="font-size:19px;color:#13294B;"><font color="#13294B">▶ 자주 묻는 질문</font></span></b></p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;"><b>Q. 뉴욕증시는 12월 28일에 얼마나 내렸나요?</b><br>A. 나스닥 0.38%, S&amp;P500 0.16%, 다우 0.11% 내렸어요.</p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;"><b>Q. 반도체지수도 같이 떨어졌나요?</b><br>A. 필라델피아 반도체지수는 0.84% 올랐어요.<br>메모리주 약세 보도와는 결이 달랐어요.</p>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;">오늘 하루, 환율과 반도체 중 어느 쪽이 더 신경 쓰이세요?</p>
+<p><br></p>
+<p style="font-size:19px;font-weight:bold;margin:0;font-size:17px;"><b>이어서 읽어 보세요</b></p>
+<p><br></p>
+<ul style="font-size:16px;line-height:1.8;margin:0;padding-left:22px;"><li style="margin:0 0 6px;"><a href="https://blog.naver.com/economylife_ws/224507274364">내년 성장률 4.1%?, 정작 내 월급은 왜 빠듯할까</a></li><li style="margin:0 0 6px;"><a href="https://blog.naver.com/economylife_ws/224533660949">배당락일 뜻, 연말 배당 받으려면 언제까지 사야 할까요</a></li></ul>
+<p><br></p>
+<p style="font-size:19px;font-weight:bold;margin:0;font-size:16px;"><b>출처</b></p><ul style="font-size:13px;line-height:1.7;color:#6B7280;padding-left:20px;margin:0 0 20px;"><li style="margin:0 0 4px;">연합뉴스, 뉴욕증시, 기술주 약세·美쿠바 공습여파에 하락…나스닥 0.4%↓ — <a href="https://www.yna.co.kr/view/AKR20261229010300072">https://www.yna.co.kr/view/AKR20261229010300072</a></li><li style="margin:0 0 4px;">연합뉴스, 美국방부, CXMT 中군사기업 명단서 제외…메모리주 약세 — <a href="https://www.yna.co.kr/view/AKR20261229010200009">https://www.yna.co.kr/view/AKR20261229010200009</a></li><li style="margin:0 0 4px;">연합뉴스, 국제유가, 美 쿠바 공격에도 시선은 이란에…WTI 1.3%↓ — <a href="https://www.yna.co.kr/view/AKR20261229009800072">https://www.yna.co.kr/view/AKR20261229009800072</a></li><li style="margin:0 0 4px;">Yahoo Finance, 지수·환율·유가 시세 — <a href="https://finance.yahoo.com">https://finance.yahoo.com</a></li></ul>
+<p><br></p>
 <p style="text-align:center;margin:0 0 20px;"><img src="outro.png" alt="이코노미라이프 구독 안내" data-ph="글끝배너" style="max-width:100%;"></p>
-<p style="font-size:16px;line-height:1.8;margin:0 0 16px;text-align:center;font-size:14px;color:#6B7280;">1분 시황 쇼츠 ▶ <a href="https://www.youtube.com/@오늘의시황-i7n">유튜브 「오늘의 시황」</a></p></div></div>
+<p><br></p>
+<p style="font-size:16px;line-height:1.8;margin:0;text-align:center;font-size:14px;color:#6B7280;">1분 시황 쇼츠 ▶ <a href="https://www.youtube.com/@오늘의시황-i7n">유튜브 「오늘의 시황」</a></p>
+<p><br></p></div></div>
 
 <div class="card"><p class="k">이미지 (개별 복사·저장)</p><div class="imgs"><figure><img src="cover.png" alt="대표 이미지"><figcaption>대표 이미지</figcaption><div class="row"><button data-copy-img="cover.png">복사</button><a class="btn ghost" href="cover.png" download>저장</a></div></figure><figure><img src="chart-1.png" alt="나스닥 최근 5거래일 종가"><figcaption>나스닥 최근 5거래일 종가</figcaption><div class="row"><button data-copy-img="chart-1.png">복사</button><a class="btn ghost" href="chart-1.png" download>저장</a></div></figure><figure><img src="table-1.png" alt="12월 28일 마감 지표 (표 이미지)"><figcaption>12월 28일 마감 지표 (표 이미지)</figcaption><div class="row"><button data-copy-img="table-1.png">복사</button><a class="btn ghost" href="table-1.png" download>저장</a></div></figure><figure><img src="outro.png" alt="글 끝 배너"><figcaption>글 끝 배너</figcaption><div class="row"><button data-copy-img="outro.png">복사</button><a class="btn ghost" href="outro.png" download>저장</a></div></figure></div></div>
 
@@ -146,6 +178,10 @@ document.getElementById('savePhotos').addEventListener('click',async e=>{
   if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});flash(b,'저장 완료');return}catch(err){if(err.name==='AbortError')return}}
   for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350))}
   flash(b,files.length+'장 저장됨');
+});
+document.getElementById('copySteps').addEventListener('click',async e=>{
+  const t=await (await fetch('steps.txt')).text();
+  try{await navigator.clipboard.writeText(t);flash(e.target,'복사됨 · AI에 붙여넣기')}catch(err){location.href='steps.txt'}
 });
 document.getElementById('copyPlain').addEventListener('click',e=>copyText(e.target));
 document.querySelectorAll('[data-copy-img]').forEach(b=>b.addEventListener('click',async()=>{
