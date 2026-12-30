@@ -1,0 +1,17 @@
+{
+ "video_id": "FaigDbo5zgs",
+ "uploaded_at": "2026-12-30T12:00:02.030627+09:00",
+ "slot": "explain",
+ "target": "2026-12-30T12:00:00+09:00",
+ "title": "%와 %p, 금리 3%에서 3.5% 몇 퍼센트 오른 걸까 | 1분 증시 용어",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "ask",
+ "hero": "%와 %p",
+ "hero_change": null,
+ "band": "-",
+ "seconds": 32.3,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
