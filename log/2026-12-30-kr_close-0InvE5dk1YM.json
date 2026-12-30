@@ -1,0 +1,17 @@
+{
+ "video_id": "0InvE5dk1YM",
+ "uploaded_at": "2026-12-30T16:00:02.144373+09:00",
+ "slot": "kr_close",
+ "target": "2026-12-30T16:00:00+09:00",
+ "title": "LG에너지솔루션 주가 +3.5%, 코스피는? | 한국장 마감 12/30",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "hero/change",
+ "hero": "LG에너지솔루션",
+ "hero_change": 3.5,
+ "band": "2~5%",
+ "seconds": 32.0,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
