@@ -1,0 +1,17 @@
+{
+ "video_id": "0W-YT_U4zdc",
+ "uploaded_at": "2026-12-30T22:00:01.749301+09:00",
+ "slot": "us_pre",
+ "target": "2026-12-30T22:00:00+09:00",
+ "title": "테슬라 주가 +0.7%, 엔비디아는? | 미국 프리장 12/30",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "hero/change",
+ "hero": "테슬라",
+ "hero_change": 0.7,
+ "band": "<2%",
+ "seconds": 31.87,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
