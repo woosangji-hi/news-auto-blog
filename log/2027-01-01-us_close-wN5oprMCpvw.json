@@ -1,0 +1,17 @@
+{
+ "video_id": "wN5oprMCpvw",
+ "uploaded_at": "2027-01-01T08:00:01.992889+09:00",
+ "slot": "us_close",
+ "target": "2027-01-01T08:00:00+09:00",
+ "title": "엔비디아 주가 -1.3%, 테슬라는? | 미국장 마감 12/31",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "hero/change",
+ "hero": "엔비디아",
+ "hero_change": -1.3,
+ "band": "<2%",
+ "seconds": 27.43,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
