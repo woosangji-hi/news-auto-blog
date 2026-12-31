@@ -193,6 +193,7 @@ def allowed_numbers(data: dict) -> set[str]:
     for q in data["quotes"]:
         for v in (q["last"], q["prev"], q["change"], q["change_pct"]):
             ok |= _num_variants(v)
+        ok |= _num_variants(float(rounded(q)))   # 화면·음성과 같은 사사오입 값 (-1.15 → 1.2, 파이썬 기본 반올림은 1.1)
         if q["unit"] == "%":  # 금리 변화: bp 와 %포인트
             ok |= _num_variants(q["change"] * 100) | _num_variants(q["change"])
     qs = comparable(data)
