@@ -100,6 +100,27 @@ def quote_live(sym: str) -> dict:
             "last": last, "prev": prev, "session": session, "history": []}
 
 
+def drop_old_index(quotes: list[dict], now: dt.datetime, max_min: int = 30) -> list[dict]:
+    """선물 시세가 멈춰 있으면(2026-12-31 Yahoo 가 21:04 값에서 멈춤) '지금 시세'로 쓰지 않고 뺀다.
+    종목은 빼지 않는다: 휴장 확인이 종목의 날짜를 본다."""
+    out = []
+    for q in quotes:
+        if q["group"] == "index" and q.get("time"):
+            at = dt.datetime.combine(now.date(), dt.time(*map(int, q["time"].split(":"))), KST)
+            age = (now - at).total_seconds() / 60 % 1440
+            if age > max_min or (now.date() - dt.date.fromisoformat(q["date"])).days > 1:
+                print(f"[WARN] {q['name']} 시세가 {q['date']} {q['time']} 에 멈춰 있어 뺍니다", file=sys.stderr)
+                continue
+        out.append(q)
+    return out
+
+
+def enough(quotes: list[dict], slot: dict) -> bool:
+    """지수 2개 이상. 프리장처럼 stocks_only_ok 인 회차는 지수(선물)가 없어도 종목 3개면 종목끼리 비교해 만든다."""
+    n = {g: sum(q["group"] == g for q in quotes) for g in ("index", "stock")}
+    return n["index"] >= 2 or bool(slot.get("stocks_only_ok")) and n["stock"] >= 3
+
+
 def wait_settled(symbols: list[str], expect_date: str, interval_sec: int = 150, max_wait_min: int = 15,
                  sleep=None, close_time: str = "") -> str:
     """종가 확정 확인: 지정 종목의 마지막 거래일이 expect_date 이고, interval_sec 간격으로 두 번 받은 값이
@@ -428,7 +449,9 @@ def main() -> int:
     heads = collect_headlines(slot["sources"], slot.get("window_hours", 12),
                               slot.get("max_headlines", cfg["script"].get("max_headlines", 25)))
     events = collect_events(slot["events"], now) if slot.get("events") else []
-    ok = len([q for q in quotes if q["group"] == "index"]) >= 2 and (bool(events) or not slot.get("events"))
+    if slot.get("data_mode") == "live":
+        quotes = drop_old_index(quotes, now)
+    ok = enough(quotes, slot) and (bool(events) or not slot.get("events"))
     if slot.get("verify_close") and quotes:
         today = next((q["date"] for q in quotes if q["name"] == slot["verify_close"]), "")
         if bad := check_close_news(quotes, heads, slot["verify_close"], today):

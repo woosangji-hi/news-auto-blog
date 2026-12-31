@@ -90,6 +90,7 @@ slots:
     late_max_min: 29                # 서머타임 때 22:30 에 정규장이 열리므로 그 전까지만
     days: [0, 1, 2, 3, 4]          # 월~금
     data_mode: live                # 지금 시세(선물·프리마켓) vs 전일 종가
+    stocks_only_ok: true           # 선물 시세가 끊기면 종목 3개만으로 만듦
     freshness_symbol: "NVDA"       # 오늘 프리마켓 거래가 없으면(미국 휴장) 건너뜀
     expect_date: today
     symbols:
