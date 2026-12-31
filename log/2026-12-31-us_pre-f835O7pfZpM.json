@@ -1,0 +1,17 @@
+{
+ "video_id": "f835O7pfZpM",
+ "uploaded_at": "2026-12-31T22:07:13.270361+09:00",
+ "slot": "us_pre",
+ "target": "2026-12-31T22:00:00+09:00",
+ "title": "테슬라 주가 -0.8%, 애플은? | 미국 프리장 12/31",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "hero/change",
+ "hero": "테슬라",
+ "hero_change": -0.8,
+ "band": "<2%",
+ "seconds": 27.63,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
