@@ -1,0 +1,6 @@
+{"facts": [
+  {"value": "1억 원", "target": "하나은행 기존 신용대출 최대한도", "scope": "개별 상품·기관", "source": "https://www.segye.com/newsView/20261231505945", "quote": "기존 신용대출 1억 원, 마이너스통장 5000만 원이던 한도를"},
+  {"value": "5000만 원", "target": "하나은행 기존 마이너스통장 한도", "scope": "개별 상품·기관", "source": "https://www.segye.com/newsView/20261231505945", "quote": "기존 신용대출 1억 원, 마이너스통장 5000만 원이던 한도를"},
+  {"value": "2027년 1월 5일", "target": "하나은행 신용대출 한도 제한 완화 시점", "scope": "일정·기준", "source": "https://www.segye.com/newsView/20261231505945", "quote": "2027년 1월 5일쯤부터 신용대출 최대한도 제한을 푼다"},
+  {"value": "6000만 원", "target": "연소득 6000만 원 가정 시 상한", "scope": "계산 예시", "formula": "연소득 6000만 원 × 100%"}
+]}
