@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>발행 키트 · 원리금균등 vs 원금균등 이자 계산, 1억 4% 기준</title>
+<style>
+:root{--bg:#F4F6F9;--card:#fff;--ink:#1F2937;--muted:#6B7280;--line:#E5E7EB;--navy:#13294B;--ok:#2F9E7A}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.k{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin:0 0 6px}
+.v{font-size:16px;word-break:keep-all}
+button,.btn{appearance:none;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px system-ui,sans-serif;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost,.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.done{background:var(--ok)!important;color:#fff!important}
+.steps{margin:0;padding-left:20px;color:var(--muted);font-size:13px}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg);padding:10px 0;margin:0 0 6px}
+.bar button{flex:1 1 auto;padding:12px 10px;font-size:15px}.bar .main{flex:2 1 220px;background:#E8A33D;color:#13294B}.bar .mob{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}.bar .mob span{font-size:12px;color:var(--muted)}.bar .mob button{flex:1 1 140px;background:#2F9E7A;color:#fff}
+#post{background:#fff;border:1px dashed #94A3B8;border-radius:8px;padding:18px;margin-top:10px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.imgs figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}
+.imgs img{width:100%;display:block;border-radius:6px}.imgs figcaption{font-size:13px;margin:6px 0}
+pre{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;margin:0}
+</style></head><body><div class="wrap">
+<h1>원리금균등 vs 원금균등 이자 계산, 1억 4% 기준</h1>
+<p class="sub">2027-01-01-1135-tistory 발행 키트 · 이 페이지는 검색에 노출되지 않습니다.</p>
+
+<div class="bar tistory">
+<button data-copy-text="t">① 제목</button>
+<button id="copyAll" class="main">② 본문 한 번에 (PC)</button>
+<button data-copy-text="tags">③ 태그</button>
+<div class="mob"><span>AI 자동화</span>
+<button id="copySteps">🤖 넣는 순서 전체 복사</button><a class="btn ghost" href="steps.txt">순서 보기</a></div>
+<div class="mob"><span>휴대폰 앱</span>
+<button id="savePhotos">📷 사진 한 번에 저장</button>
+<button id="copyText">② 글 한 번에</button></div>
+</div>
+<div class="card"><ol class="steps">
+<li><b>PC</b>: <b>① 제목</b> → 제목 칸, <b>② 본문 한 번에 (PC)</b> → 본문 칸(그림·표·출처가 같이 들어감), <b>③ 태그</b> → 태그 칸.</li>
+<li><b>휴대폰 앱</b>: <b>📷 사진 한 번에 저장</b> → 갤러리에 01, 02… 순서로 저장. <b>② 글 한 번에</b> → 본문에 붙여넣기.
+글 속 <b>📷 사진 1</b>, <b>📷 사진 2</b>… 줄에 커서를 두고 같은 번호 사진을 넣은 뒤 그 표시 줄을 지우세요.</li>
+<li>카테고리를 <b>경제</b> 로 고르고, 첫 문단에 내 생각 한두 줄을 더하세요.</li>
+<li><b>발행 전 확인</b>: 맨 위 그림을 눌러 <b>[대표]</b> 표시가 켜져 있는지 보세요. 꺼져 있으면 목록에 썸네일이 안 나옵니다.</li>
+<li>그림이 빠졌다면(주로 휴대폰 앱) 아래 <b>이미지</b>에서 [저장] 후 그 자리에 사진 첨부.</li>
+</ol></div>
+
+<div class="card"><p class="k">제목</p><div class="row"><span class="v" id="t">원리금균등 vs 원금균등 이자 계산, 1억 4% 기준</span>
+<button data-copy-text="t">제목 복사</button></div></div>
+
+<div class="card"><p class="k">카테고리</p><span class="v"><b>경제</b></span></div>
+
+<div class="card"><p class="k">태그</p><div class="row"><span class="v" id="tags">#원리금균등 #원금균등 #대출상환방식 #대출이자계산 #총이자 #월상환액</span>
+<button class="ghost" data-copy-text="tags">태그 복사</button></div></div>
+
+<div class="card"><div class="row" style="justify-content:space-between"><p class="k" style="margin:0">본문 (그림·표 포함)</p>
+<div class="row"><button id="copyPost">본문 한 번에 복사</button>
+<button class="ghost" id="copyPlain">글자만 복사 (휴대폰)</button></div></div>
+<p class="sub" style="margin:8px 0 0">휴대폰 블로그 앱에서는 그림이 같이 붙지 않을 수 있어요. 그때는 [글자만 복사] 후 아래 이미지를 저장해 [그래프1]·[표1] 자리에 첨부하세요.</p>
+<div id="post"><p style="text-align:center;margin:0 0 20px;"><img src="cover.png" alt="대표 이미지" data-ph="대표이미지" style="max-width:100%;"></p>
+<blockquote style="margin:0 0 22px;padding:14px 18px;border-left:4px solid #E8A33D;background:#FFF8EC;font-size:16px;line-height:1.8;">원리금균등은 매달 납입액이 일정하고, 원금균등은 매달 갚는 원금이 일정합니다.<br>1억 원을 연 4%로 12개월 갚는 가정에서 총이자는 약 218만 원과 약 216만 7천 원입니다.<br>대출 상환 방식을 고르거나 바꾸려는 분이 월 부담과 총이자를 비교하는 데 필요한 내용입니다.</blockquote>
+<h2 style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:21px;">원리금균등과 원금균등의 차이는 무엇인가요</h2>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">원리금균등 상환은 원금과 이자를 합친 금액(원리금)을 매달 같게 맞추는 방식입니다. 다른 방식은 원금을 기간 수로 나눠 매달 같은 원금을 갚고, 남은 원금에 붙는 이자를 더해 내는 방식입니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">핵심 결론은 두 가지입니다. 총이자는 후자가 조금 적고, 초반 월 부담은 후자가 더 큽니다.</p>
+<h2 style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:21px;">납입액이 고정되는 상환 방식의 이자 구조</h2>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">매달 납입액이 같아서 지출 계획을 세우기 쉽습니다. 다만 초기에는 남은 원금이 크므로 납입액 안에서 이자가 차지하는 비중이 큽니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">상환이 진행될수록 남은 원금이 줄어 이자 몫은 감소하고, 원금 상환 몫이 커집니다. 월 납입액 자체는 끝까지 변하지 않습니다.</p>
+<h2 style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:21px;">원금을 균등하게 나눠 갚으면 월 납입액은 어떻게 변하나요</h2>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">월 원금은 고정이고 이자는 남은 원금에 비례하므로, 월 납입액은 매달 줄어듭니다. 첫 달 부담이 가장 크고 마지막 달이 가장 작습니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">원금이 초기에 더 빨리 줄기 때문에 같은 조건이라면 총이자가 적게 나옵니다.</p>
+<h2 style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:21px;">1억 원 연 4% 12개월 기준 계산 예시</h2>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">아래는 대출 원금 1억 원, 연 4%, 12개월 상환을 가정한 계산 예시입니다. 실제 상품의 금리나 조건이 아닙니다. 월 이자율은 연이율을 12로 나눈 값으로 잡았습니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;"><b>📊 상환 방식별 납입 구조 비교(1억 원, 연 4%, 12개월)</b></p><table data-ph="표1" data-img="table-1.png" border="1" cellpadding="10" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 4px;"><thead><tr><th style="border:1px solid #D5DCE6;background:#13294B;color:#fff;padding:12px 14px;font-weight:bold;text-align:left;" bgcolor="#13294B" align="left"><font color="#ffffff"><b>구분</b></font></th><th style="border:1px solid #D5DCE6;background:#13294B;color:#fff;padding:12px 14px;font-weight:bold;text-align:left;" bgcolor="#13294B" align="left"><font color="#ffffff"><b>원리금균등</b></font></th><th style="border:1px solid #D5DCE6;background:#13294B;color:#fff;padding:12px 14px;font-weight:bold;text-align:left;" bgcolor="#13294B" align="left"><font color="#ffffff"><b>원금균등</b></font></th></tr></thead><tbody><tr><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;background:#F3F6FB;" bgcolor="#F3F6FB" align="left"><b>매달 같은 것</b></td><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;" align="left">원금+이자 합계</td><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;" align="left">원금</td></tr><tr><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;background:#F3F6FB;" bgcolor="#F3F6FB" align="left"><b>월 납입액</b></td><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;" align="left">매달 약 851만 원</td><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;" align="left">첫 달 약 866만 7천 원, 12개월째 약 836만 1천 원</td></tr><tr><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;background:#F3F6FB;" bgcolor="#F3F6FB" align="left"><b>첫 달 이자</b></td><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;" align="left">약 33만 3,333원</td><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;" align="left">약 33만 3,333원</td></tr><tr><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;background:#F3F6FB;" bgcolor="#F3F6FB" align="left"><b>총이자</b></td><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;" align="left">약 218만 원</td><td style="border:1px solid #D5DCE6;padding:12px 14px;text-align:left;" align="left">약 216만 6,667원</td></tr></tbody></table><p style="font-size:13px;color:#6B7280;margin:6px 0 20px;">출처: 계산 예시(1억 원, 연 4%, 12개월 가정)</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">이 방식의 월 원금은 1억 원을 12로 나눈 약 833만 3,333원입니다. 첫 달 이자는 1억 원에 월 이자율을 곱한 약 33만 3,333원이어서, 첫 달 납입액은 약 866만 7천 원이 됩니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">12번째 달에는 남은 원금이 약 833만 원뿐이어서 이자가 줄고, 납입액은 약 836만 1천 원입니다. 반면 납입액 고정 방식은 12개월 내내 약 851만 원을 냅니다.</p>
+<p style="text-align:center;margin:0 0 20px;"><img src="chart-1.png" alt="1억 원 연 4% 12개월 총이자(계산 예시)" data-ph="그래프1" style="max-width:100%;"></p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">👉 <b>같이 보면 좋은 글</b><br><a href="https://economylife-ws.tistory.com/24">5대 은행 주담대 평균금리 5.12%, 1년 새 0.89%p 상승 정리</a></p>
+<h2 style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:21px;">총이자 차이와 월 부담 차이 비교</h2>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">가정한 조건으로 계산하면 총이자는 한쪽이 약 216만 7천 원, 다른 쪽이 약 218만 원이고, 예를 들어 그 차이는 약 1만 3천 원입니다. 기간이 짧아 차이가 작게 보이며, 대출 기간이 길고 금액이 클수록 차이는 커집니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">반면 계산 예시의 첫 달 납입액은 원금을 나눠 갚는 쪽이 약 15만 원 더 많습니다. 가정값 기준이지만, 총이자만 보고 고르면 초반 현금흐름이 부족해질 수 있습니다.</p>
+<h2 style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:21px;">상환 방식을 고를 때 확인할 점</h2>
+<ul style="font-size:16px;line-height:1.8;margin:0 0 16px;padding-left:22px;"><li style="margin:0 0 6px;">월 납입액을 일정하게 유지하고 싶다면 납입액 고정 방식이 맞습니다</li><li style="margin:0 0 6px;">초반 부담을 감당할 수 있고 총이자를 줄이고 싶다면 원금을 나눠 갚는 방식이 맞습니다</li><li style="margin:0 0 6px;">같은 대출이라도 상환 방식에 따라 월 납입액이 다르므로 은행에서 두 방식의 납입 일정을 모두 받아 보는 것이 좋습니다</li></ul>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">자주 하는 실수는 네 가지입니다. 납입액에 이자가 얼마나 들어 있는지 모르는 것, 첫 달 금액이 계속 유지되는 줄 아는 것, 연이율을 월 이자율로 바꾸지 않고 곱하는 것, 총이자 차이만 보고 월 부담 흐름을 보지 않는 것입니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;">정확한 금리와 상환 방식별 납입액은 거래 은행 상담이나 금융감독원 금융소비자 정보 포털 파인에서 조회할 수 있습니다. 본문 숫자는 계산 원리를 보여 주는 가정값입니다.</p>
+<h2 style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:21px;">자주 묻는 질문</h2>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;"><b>Q. 두 방식 중 총이자가 적은 방식은 무엇인가요?</b><br>A. 같은 금액·금리·기간이면 원금을 나눠 갚는 방식입니다. 1억 원, 연 4%, 12개월 예시에서 약 1만 3천 원 적습니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;"><b>Q. 월 납입액이 계속 같은 방식은 무엇인가요?</b><br>A. 납입액 고정 방식입니다. 다만 납입액 안의 이자 비중은 줄고 원금 비중은 커집니다.</p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;"><b>Q. 원금을 나눠 갚는 방식은 첫 달 납입액이 왜 큰가요?</b><br>A. 첫 달에 남은 원금이 가장 많아 이자도 가장 많이 붙고, 여기에 고정 원금이 더해지기 때문입니다.</p>
+<h2 style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:21px;">정리</h2>
+<ul style="font-size:16px;line-height:1.8;margin:0 0 16px;padding-left:22px;"><li style="margin:0 0 6px;">원리금균등은 월 납입액이 일정하고, 원금균등은 월 원금이 일정해 납입액이 줄어듭니다.</li><li style="margin:0 0 6px;">1억 원, 연 4%, 12개월 가정에서 총이자는 약 218만 원과 약 216만 7천 원으로 갈립니다.</li><li style="margin:0 0 6px;">총이자는 적은 쪽이 있지만 첫 달 부담은 약 15만 원 더 커서 월 현금흐름과 함께 골라야 합니다.</li></ul>
+<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:17px;"><b>이어서 읽어 보세요</b></p>
+<ul style="font-size:16px;line-height:1.8;margin:0 0 16px;padding-left:22px;"><li style="margin:0 0 6px;"><a href="https://economylife-ws.tistory.com/73">기준금리 0.75%p 인상 대출이자 증가액 계산·점검 정리</a></li><li style="margin:0 0 6px;"><a href="https://economylife-ws.tistory.com/83">예금 이자 계산 방법 2026: 단리·월복리 세후 비교</a></li></ul>
+<p style="font-size:19px;font-weight:bold;margin:28px 0 12px;font-size:16px;"><b>출처</b></p><ul style="font-size:13px;line-height:1.7;color:#6B7280;padding-left:20px;margin:0 0 20px;"><li style="margin:0 0 4px;">금융감독원, 금융소비자 정보 포털 파인 — <a href="https://fine.fss.or.kr">https://fine.fss.or.kr</a></li><li style="margin:0 0 4px;">국세청, 국세청 누리집 — <a href="https://www.nts.go.kr">https://www.nts.go.kr</a></li></ul>
+<p style="text-align:center;margin:0 0 20px;"><img src="outro.png" alt="이코노미라이프 구독 안내" data-ph="글끝배너" style="max-width:100%;"></p>
+<p style="font-size:16px;line-height:1.8;margin:0 0 16px;text-align:center;font-size:14px;color:#6B7280;">1분 시황 쇼츠 ▶ <a href="https://www.youtube.com/@오늘의시황-i7n">유튜브 「오늘의 시황」</a></p></div></div>
+
+<div class="card"><p class="k">이미지 (개별 복사·저장)</p><div class="imgs"><figure><img src="cover.png" alt="대표 이미지"><figcaption>대표 이미지</figcaption><div class="row"><button data-copy-img="cover.png">복사</button><a class="btn ghost" href="cover.png" download>저장</a></div></figure><figure><img src="chart-1.png" alt="1억 원 연 4% 12개월 총이자(계산 예시)"><figcaption>1억 원 연 4% 12개월 총이자(계산 예시)</figcaption><div class="row"><button data-copy-img="chart-1.png">복사</button><a class="btn ghost" href="chart-1.png" download>저장</a></div></figure><figure><img src="table-1.png" alt="상환 방식별 납입 구조 비교(1억 원, 연 4%, 12개월) (표 이미지)"><figcaption>상환 방식별 납입 구조 비교(1억 원, 연 4%, 12개월) (표 이미지)</figcaption><div class="row"><button data-copy-img="table-1.png">복사</button><a class="btn ghost" href="table-1.png" download>저장</a></div></figure><figure><img src="outro.png" alt="글 끝 배너"><figcaption>글 끝 배너</figcaption><div class="row"><button data-copy-img="outro.png">복사</button><a class="btn ghost" href="outro.png" download>저장</a></div></figure></div></div>
+
+<div class="card"><p class="k">출처 (본문 맨 아래에 붙여넣기 권장)</p><pre id="src">- 금융감독원, 금융소비자 정보 포털 파인, https://fine.fss.or.kr
+- 국세청, 국세청 누리집, https://www.nts.go.kr</pre>
+<p style="margin:10px 0 0"><button class="ghost" data-copy-text="src">출처 복사</button></p></div>
+</div>
+<script>
+function flash(b,msg){const o=b.textContent;b.textContent=msg;b.classList.add('done');setTimeout(()=>{b.textContent=o;b.classList.remove('done')},1600)}
+function selectNode(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+document.querySelectorAll('[data-copy-text]').forEach(b=>b.addEventListener('click',async()=>{
+  const el=document.getElementById(b.dataset.copyText);
+  try{await navigator.clipboard.writeText(el.innerText.trim());flash(b,'복사됨')}catch(e){selectNode(el);document.execCommand('copy');flash(b,'복사됨')}
+}));
+// 본문 한 번에 복사: 그림 주소를 전체 주소로 바꾼 HTML + 글자판을 함께 클립보드에 넣는다
+// (블로그 에디터가 붙여넣을 때 그림을 자기 서버로 가져가게 하려면 전체 주소가 필요)
+async function copyAll(btn){
+  const clone=document.getElementById('post').cloneNode(true);
+  clone.querySelectorAll('img').forEach(i=>{i.setAttribute('src',new URL(i.getAttribute('src'),location.href).href)});
+  const htmlStr=clone.innerHTML;
+  const txt=[...clone.childNodes].map(n=>(n.textContent||'').trim()).filter(Boolean).join('\n\n');
+  try{
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([htmlStr],{type:'text/html'}),
+      'text/plain':new Blob([txt],{type:'text/plain'})})]);
+  }catch(err){selectNode(document.getElementById('post'));document.execCommand('copy');getSelection().removeAllRanges()}
+  flash(btn,'복사됨 · 본문에 붙여넣기')
+}
+document.getElementById('copyPost').addEventListener('click',e=>copyAll(e.target));
+document.getElementById('copyAll').addEventListener('click',e=>copyAll(e.target));
+// 본문 속 그림·표를 나오는 순서대로: 사진 번호 = 저장되는 파일 번호
+function photoList(){
+  return [...document.getElementById('post').querySelectorAll('img,table')].map((el,i)=>({
+    src: el.tagName==='IMG'?el.getAttribute('src'):el.dataset.img,
+    label: (el.dataset.ph||el.alt||'사진').replace(/[^0-9A-Za-z가-힣]/g,''), n:i+1}));
+}
+function plainText(){
+  // 그림·표 자리는 '📷 사진 N' 표시로 남겨 휴대폰에서 같은 번호 사진을 넣을 위치를 알 수 있게 한다
+  const clone=document.getElementById('post').cloneNode(true); let n=0;
+  clone.querySelectorAll('img,table').forEach(el=>{n++;const m=document.createElement('p');m.textContent='📷 사진 '+n+' ('+(el.dataset.ph||el.alt||'')+')';el.replaceWith(m)});
+  // 글자만 복사할 때는 링크가 사라지므로 주소를 글자로 붙인다 (네이버 앱이 주소를 링크로 바꿔 줌)
+  clone.querySelectorAll('a').forEach(a=>{const h=a.getAttribute('href');if(a.textContent.trim()!==h)a.textContent=a.textContent.trim()+' '+h});
+  const out=[];
+  [...clone.children].forEach(el=>{
+    if(el.tagName==='UL'){out.push([...el.children].map(li=>'• '+li.textContent.trim()).join('\n'))}
+    else{const c=el.cloneNode(true);c.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));const t=c.textContent.trim();if(t)out.push(t)}
+  });
+  return out.join('\n\n');
+}
+async function copyText(btn){
+  const txt=plainText();
+  try{await navigator.clipboard.writeText(txt)}catch(err){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
+  flash(btn,'복사됨 · 본문에 붙여넣기')
+}
+document.getElementById('copyText').addEventListener('click',e=>copyText(e.target));
+document.getElementById('savePhotos').addEventListener('click',async e=>{
+  const b=e.target, list=photoList().filter(p=>p.src); b.textContent='준비 중…';
+  const files=await Promise.all(list.map(async p=>{const blob=await (await fetch(p.src)).blob();
+    return new File([blob],String(p.n).padStart(2,'0')+'_'+p.label+'.png',{type:'image/png'})}));
+  b.textContent='📷 사진 한 번에 저장';
+  // 휴대폰: 공유 창 → '이미지 n개 저장' 한 번으로 갤러리에 순서대로. PC: 파일로 차례로 내려받기
+  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});flash(b,'저장 완료');return}catch(err){if(err.name==='AbortError')return}}
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350))}
+  flash(b,files.length+'장 저장됨');
+});
+document.getElementById('copySteps').addEventListener('click',async e=>{
+  const t=await (await fetch('steps.txt')).text();
+  try{await navigator.clipboard.writeText(t);flash(e.target,'복사됨 · AI에 붙여넣기')}catch(err){location.href='steps.txt'}
+});
+document.getElementById('copyPlain').addEventListener('click',e=>copyText(e.target));
+document.querySelectorAll('[data-copy-img]').forEach(b=>b.addEventListener('click',async()=>{
+  try{const blob=await (await fetch(b.dataset.copyImg)).blob();
+    await navigator.clipboard.write([new ClipboardItem({[blob.type]:blob})]);flash(b,'복사됨')}
+  catch(e){flash(b,'저장 버튼을 쓰세요')}
+}));
+</script></body></html>
