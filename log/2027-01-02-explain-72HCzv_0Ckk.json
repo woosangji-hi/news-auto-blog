@@ -1,0 +1,17 @@
+{
+ "video_id": "72HCzv_0Ckk",
+ "uploaded_at": "2027-01-02T12:00:02.170498+09:00",
+ "slot": "explain",
+ "target": "2027-01-02T12:00:00+09:00",
+ "title": "서킷브레이커, 주가 급락하면 시장이 멈추는 이유 | 1분 증시 용어",
+ "format": "board-v2-end",
+ "title_template": "stock-price-v1",
+ "first_screen": "ask",
+ "hero": "서킷브레이커",
+ "hero_change": null,
+ "band": "-",
+ "seconds": 39.6,
+ "tts_rate": 1.12,
+ "experiment": "",
+ "arm": ""
+}
