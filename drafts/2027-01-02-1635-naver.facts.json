@@ -1,0 +1,7 @@
+{"facts": [
+  {"value": "10%", "target": "국민연금 보험료율", "scope": "비율·지표", "source": "https://www.segye.com/newsView/20270102504997", "quote": "올해 국민연금 보험료율이 9.5%에서 10%로 0.5%p 오른다."},
+  {"value": "319만원", "target": "월소득 기준 직장인", "scope": "1인·1건 기준", "source": "https://www.segye.com/newsView/20270102504997", "quote": "월소득 319만원인 직장인은 한 달에 7980원을 더 내야 한다."},
+  {"value": "7980원", "target": "직장인 월 추가 부담", "scope": "1인·1건 기준", "source": "https://www.segye.com/newsView/20270102504997", "quote": "월소득 319만원인 직장인은 한 달에 7980원을 더 내야 한다."},
+  {"value": "9만5760원", "target": "직장인 연 추가 부담", "scope": "1인·1건 기준", "source": "https://www.segye.com/newsView/20270102504997", "quote": "국민연금 연 9만5760원 더 뗀다"},
+  {"value": "1만5950원", "target": "지역가입자 월 추가 부담", "scope": "1인·1건 기준", "source": "https://www.segye.com/newsView/20270102504997", "quote": "지역가입자 1만5950원 더"}
+]}
