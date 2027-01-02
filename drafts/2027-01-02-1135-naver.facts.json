@@ -1,0 +1,7 @@
+{"facts":[
+{"value":"600만원","target":"연금저축 세액공제 한도","scope":"일정·기준","source":"https://www.fss.or.kr/fss/main/contents.do?menuNo=201011","quote":"연금저축 세액공제 한도액(6백만원)을 포함하여 최대 9백만원까지 세액공제 가능"},
+{"value":"900만원","target":"연금저축과 IRP 합산 세액공제 한도","scope":"일정·기준","source":"https://www.fss.or.kr/fss/main/contents.do?menuNo=201011","quote":"연금저축 세액공제 한도액(6백만원)을 포함하여 최대 9백만원까지 세액공제 가능"},
+{"value":"99만원","target":"연금저축 600만원 납입 공제액","scope":"계산 예시","formula":"600만원 × 16.5%"},
+{"value":"79만 2000원","target":"연금저축 600만원 납입 공제액","scope":"계산 예시","formula":"600만원 × 13.2%"},
+{"value":"148만 5000원","target":"합산 900만원 납입 공제액","scope":"계산 예시","formula":"900만원 × 16.5%"},
+{"value":"118만 8000원","target":"합산 900만원 납입 공제액","scope":"계산 예시","formula":"900만원 × 13.2%"}]}
